@@ -51,6 +51,21 @@ Each layout is a centre cluster plus two rings of copies (1 + 6 + 12 = 19 cluste
 | 4 | 3.464 | 3.46 km | 4 | 25% |
 | 7 | 4.583 | 4.58 km | 7 | 14% |
 
-**Trade-off:** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
-| 7–14 | (next) | Signal traces, three handover rules, comparison | to do |
+### Step 7 result (Part B begins)
+
+![Serving-cell trace built from three parts](figures/step7_serving_trace.png)
+
+RSRP[t] = start + slope·t + random walk[t] + noise[t], with one sample every 100 ms (300 samples = 30 s):
+
+| Part | Physical meaning | Setting |
+|---|---|---|
+| Linear trend | path loss as the phone moves away | −75 dBm, −0.08 dB per sample (−24 dB in 30 s) |
+| Random walk | slow shadowing by buildings and trees: each sample = previous + a small step, so it is correlated | step σ = 0.3 dB |
+| Independent noise | fast fading and measurement error: a fresh value every sample | σ = 2 dB |
+
+A fixed random seed makes every run identical, so the later handover comparisons are fair.
+
+**Trade-off (Part A):** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
+| 7 | `step7_serving_trace.py` (+ `signals.py`) | Serving-cell RSRP: 300 samples = trend + random walk + noise | done |
+| 8–14 | (next) | Neighbour trace, three handover rules, comparison | to do |
 | Lab tasks 1–6 | (later) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |
