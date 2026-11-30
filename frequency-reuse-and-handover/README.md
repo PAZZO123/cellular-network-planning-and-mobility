@@ -83,10 +83,25 @@ The naive rule ("hand over the moment the other cell is stronger") makes **27 ha
 
 The neighbour must now beat the serving cell by **more than 3 dB** (the green dashed line is the bar to beat). Handovers fall from **27 to 5**, and the first one comes 1 s later (13.9 s instead of 12.9 s). The sweep shows the count dropping fast up to about 2.5 dB, then flattening. **Even a 6 dB margin still leaves 3 handovers**: the two cells' noise combines (about 2.8 dB spread on their difference), so a single noisy spike can still jump the bar for one sample. A margin alone can't fully stop ping-pong, which is why step 12 adds a timer.
 
+### Step 12 result: hysteresis + time-to-trigger
+
+![Hysteresis plus TTT](figures/step12_hysteresis_ttt.png)
+
+The neighbour must stay more than 3 dB ahead for **5 consecutive samples (0.5 s)**. The streak counter (lower panel) resets to 0 the moment the condition breaks. Seven brief spikes started the timer and were reset; only the sustained advantage from 17.0 s reached 5, giving **exactly 1 handover at 17.4 s and 0 ping-pongs**.
+
+| Rule | Handovers | Ping-pongs | First handover |
+|---|---|---|---|
+| Naive | 27 | 25 | 12.9 s |
+| Hysteresis 3 dB | 5 | 4 | 13.9 s |
+| Hysteresis 3 dB + TTT 5 | **1** | **0** | 17.4 s |
+
+**The price is delay.** The sweep shows that TTT = 2 is already enough to remove ping-pong here, but each extra sample of TTT delays the handover, and at TTT ≥ 6 it jumps to 20.7 s. The phone stays on a fading cell longer, which risks a **too-late handover** (checked in step 14).
+
 **Trade-off (Part A):** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
 | 7 | `step7_serving_trace.py` (+ `signals.py`) | Serving-cell RSRP: 300 samples = trend + random walk + noise | done |
 | 8 | `step8_neighbour_trace.py` | Neighbour-cell RSRP rising towards the phone; the two curves cross and stay close | done |
 | 9–10 | `step9_10_naive_handover.py` (+ `handover.py`) | Naive rule (no margin, no timer): run, mark and count handovers | done |
 | 11 | `step11_hysteresis.py` | Hysteresis-only rule (3 dB), plus a 0–6 dB margin sweep | done |
-| 12–14 | (next) | Hysteresis + TTT, stacked comparison, count table and late-handover check | to do |
+| 12 | `step12_hysteresis_ttt.py` | Hysteresis (3 dB) + time-to-trigger (5 samples), plus a TTT sweep | done |
+| 13–14 | (next) | Stacked three-rule comparison, count table and too-late-handover check | to do |
 | Lab tasks 1–6 | (later) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |

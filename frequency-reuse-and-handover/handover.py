@@ -17,12 +17,13 @@ import numpy as np
 CELL_NAMES = ("A", "B")
 
 
-def run_rule(rsrp_a, rsrp_b, hysteresis_db=0.0, ttt_samples=1, start_cell=0):
+def run_rule(rsrp_a, rsrp_b, hysteresis_db=0.0, ttt_samples=1, start_cell=0, streak_log=None):
     """Walk through the traces and return (serving_cell_per_sample, handover_samples).
 
     A handover fires when the neighbour exceeds the serving cell by MORE than
     `hysteresis_db` for `ttt_samples` consecutive samples. The streak resets the
-    moment the condition breaks."""
+    moment the condition breaks. Pass a list as `streak_log` to record the streak
+    counter at every sample (used to plot the TTT timer in step 12)."""
     traces = (np.asarray(rsrp_a), np.asarray(rsrp_b))
     serving, streak = start_cell, 0
     serving_log, handovers = [], []
@@ -31,10 +32,16 @@ def run_rule(rsrp_a, rsrp_b, hysteresis_db=0.0, ttt_samples=1, start_cell=0):
         if traces[neighbour][t] > traces[serving][t] + hysteresis_db:   # entering condition
             streak += 1
             if streak >= ttt_samples:                                    # held long enough
+                if streak_log is not None:
+                    streak_log.append(streak)                            # show the timer reaching TTT
                 serving, streak = neighbour, 0
                 handovers.append(t)
+                serving_log.append(serving)
+                continue
         else:
             streak = 0                                                   # condition broke: start over
+        if streak_log is not None:
+            streak_log.append(streak)
         serving_log.append(serving)
     return np.array(serving_log), handovers
 
