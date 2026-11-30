@@ -71,8 +71,15 @@ A fixed random seed makes every run identical, so the later handover comparisons
 
 The neighbour cell B starts at −98 dBm and rises 0.05 dB per sample, with its own random walk and noise (seed 2). It first becomes stronger at **12.9 s**. Between about 11 s and 21 s the two signals keep coming within ±3 dB of each other, and **"which cell is stronger" flips 27 times**. Each flip is a handover for a rule that switches the instant the neighbour edges ahead (step 9).
 
+### Steps 9–10 result: the ping-pong effect
+
+![Naive rule handovers](figures/step10_naive_handovers.png)
+
+The naive rule ("hand over the moment the other cell is stronger") makes **27 handovers** in 30 seconds. The ideal for this walk is **1** (A → B once, at about 13 s). 25 of the 26 return handovers go back to the cell just left within 1 second; most are only 0.1 s apart. The phone walked in a straight line, so every extra handover came from noise and shadowing alone. Each one costs signalling and briefly interrupts data.
+
 **Trade-off (Part A):** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
 | 7 | `step7_serving_trace.py` (+ `signals.py`) | Serving-cell RSRP: 300 samples = trend + random walk + noise | done |
 | 8 | `step8_neighbour_trace.py` | Neighbour-cell RSRP rising towards the phone; the two curves cross and stay close | done |
-| 9–14 | (next) | Naive, hysteresis and hysteresis + TTT handover rules, comparison | to do |
+| 9–10 | `step9_10_naive_handover.py` (+ `handover.py`) | Naive rule (no margin, no timer): run, mark and count handovers | done |
+| 11–14 | (next) | Hysteresis, hysteresis + TTT, stacked comparison, count table | to do |
 | Lab tasks 1–6 | (later) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |
