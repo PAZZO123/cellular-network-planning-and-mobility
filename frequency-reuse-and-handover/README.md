@@ -97,11 +97,37 @@ The neighbour must stay more than 3 dB ahead for **5 consecutive samples (0.5 s)
 
 **The price is delay.** The sweep shows that TTT = 2 is already enough to remove ping-pong here, but each extra sample of TTT delays the handover, and at TTT ≥ 6 it jumps to 20.7 s. The phone stays on a fading cell longer, which risks a **too-late handover** (checked in step 14).
 
+### Steps 13–14 result: the three rules compared
+
+![Three rules on the same walk](figures/step13_three_rules.png)
+
+The strip under each panel shows the serving cell (navy = A, orange = B): it flickers under the naive rule, flickers less with hysteresis, and switches cleanly once with hysteresis + TTT.
+
+| Rule | Handovers | Ping-pongs | Final handover | Lowest serving RSRP | Serving < −100 dBm before handover | Too-late risk |
+|---|---|---|---|---|---|---|
+| Naive | 27 | 25 | 18.8 s | −92.8 dBm | 0 samples | no |
+| Hysteresis 3 dB | 5 | 4 | 15.8 s | −93.5 dBm | 0 samples | no |
+| Hysteresis 3 dB + TTT 5 | **1** | **0** | 17.4 s | −95.7 dBm | 0 samples | **no** |
+| *Over-tuned: 6 dB + TTT 15 (illustration)* | 1 | 0 | 23.9 s | **−103.3 dBm** | **7 samples** | **YES** |
+
+The tuned rule (3 dB + 0.5 s) removes ping-pong without ever letting the serving signal fall below −100 dBm. Tuning harder buys nothing here and costs a lot: the over-tuned rule waits until 23.9 s (11 s after cell B became stronger), and the phone spends 7 samples below −100 dBm on a dying cell. That is the **too-late handover** risk, which in a real network can become a radio link failure (a dropped call).
+
+## Summary
+
+On one identical 30-second walk across a cell edge:
+- the **naive** rule made **27 handovers** (the **ping-pong effect**)
+- a **3 dB hysteresis** margin cut that to **5**, but noise spikes still jumped the margin
+- adding a **0.5 s time-to-trigger** gave the ideal **1 handover with 0 ping-pongs**, while keeping the serving signal above −100 dBm
+
+Over-tuning (6 dB, 1.5 s) delays the handover by 11 s and lets the serving signal fall below −100 dBm: a **too-late handover**. Hysteresis and TTT must be tuned to balance ping-pong against late handovers, which is what Mobility Robustness Optimization (MRO) automates in real networks.
+
+Raw numbers: `figures/step6_q_table.csv` (Part A) and `figures/step14_summary.csv` (Part B).
+
 **Trade-off (Part A):** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
 | 7 | `step7_serving_trace.py` (+ `signals.py`) | Serving-cell RSRP: 300 samples = trend + random walk + noise | done |
 | 8 | `step8_neighbour_trace.py` | Neighbour-cell RSRP rising towards the phone; the two curves cross and stay close | done |
 | 9–10 | `step9_10_naive_handover.py` (+ `handover.py`) | Naive rule (no margin, no timer): run, mark and count handovers | done |
 | 11 | `step11_hysteresis.py` | Hysteresis-only rule (3 dB), plus a 0–6 dB margin sweep | done |
 | 12 | `step12_hysteresis_ttt.py` | Hysteresis (3 dB) + time-to-trigger (5 samples), plus a TTT sweep | done |
-| 13–14 | (next) | Stacked three-rule comparison, count table and too-late-handover check | to do |
-| Lab tasks 1–6 | (later) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |
+| 13–14 | `step13_14_compare.py` | Stacked three-rule comparison, count table, too-late-handover check (+ CSV) | done |
+| Lab tasks 1–6 | (next) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |

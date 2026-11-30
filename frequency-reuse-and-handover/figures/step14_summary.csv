@@ -1,0 +1,5 @@
+rule,hysteresis_db,ttt_samples,handovers,ping_pongs,final_handover_s,delay_after_first_cross_s,min_serving_rsrp_dbm,samples_below_min_before_handover,too_late_risk
+"Naive (no margin, no timer)",0.0,1,27,25,18.8,5.9,-92.8,0,no
+Hysteresis 3 dB,3.0,1,5,4,15.8,2.9,-93.5,0,no
+Hysteresis 3 dB + TTT 5 (0.5 s),3.0,5,1,0,17.4,4.5,-95.7,0,no
+Over-tuned: 6 dB + TTT 15 (1.5 s),6.0,15,1,0,23.9,11.0,-103.3,7,YES
