@@ -43,6 +43,26 @@ def sir_db(N, path_loss_exp=4, interferers=6):
     return 10 * math.log10(reuse_ratio(N) ** path_loss_exp / interferers)
 
 
+def erlang_b(traffic_erl, channels):
+    """Step 6: blocking probability for `traffic_erl` Erlangs offered to `channels` channels
+    (Erlang B, computed with the stable recursion B(0) = 1, B(c) = A*B(c-1) / (c + A*B(c-1)))."""
+    b = 1.0
+    for c in range(1, channels + 1):
+        b = traffic_erl * b / (c + traffic_erl * b)
+    return b
+
+
+def erlang_capacity(channels, gos=0.02):
+    """Step 6: most traffic (Erlangs) `channels` channels carry with blocking <= gos (bisection)."""
+    if channels <= 0:
+        return 0.0
+    lo, hi = 0.0, float(channels) * 2
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if erlang_b(mid, channels) <= gos else (lo, mid)
+    return lo
+
+
 def plan(spectrum_mhz, channel_khz, N, area_km2, radius_km):
     """Everything for one reuse factor, as a dictionary (one row of the summary table)."""
     S = total_channels(spectrum_mhz, channel_khz)

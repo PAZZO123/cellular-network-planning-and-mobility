@@ -9,7 +9,7 @@
 | 1–3 | `step1_3_capacity.py` (+ `config.py`, `capacity.py`) | Inputs; channels per cell for each N; cells needed and total capacity | done |
 | 4 | `step4_q_vs_capacity.py` | Q and S/I for each N, beside capacity | done |
 | 5 | `step5_cell_splitting.py` | Cell splitting: smaller R, same area | done |
-| 6 | (next) | Sectoring discussion and numbers | to do |
+| 6 | `step6_sectoring.py` | Sectoring discussion and numbers (with Erlang B trunking check) | done |
 | 7 | (next) | Summary table and comparison charts | to do |
 | 8 | (next) | Written analysis (300–500 words): dense urban vs rural | to do |
 
@@ -81,3 +81,42 @@ Keep **N = 7** (the only reuse factor that met 18 dB) and make the cells smaller
 * **Interference does not get worse.** The reuse distance D shrinks with R, so Q = D/R = √21 = 4.58 and S/I stays at 18.7 dB. Splitting is the one lever that adds capacity without touching the 18 dB limit.
 * **Each smaller cell transmits less**: P_new = P_old·(R_new/R_old)⁴, so −12 dB per halving. Otherwise the small cells would reach into their co-channel neighbours.
 * **The cost is sites.** Going from 281 to 4,496 base stations is a 16× bill for masts, power and backhaul, plus many more handovers for moving users (problem 1). That is why operators split **only where the traffic is**: splitting just the city centre adds 156 sites instead of 843 and puts 4× the capacity exactly where it is needed.
+
+## Step 6 result: sectoring
+
+Replace each cell's single omni antenna with **3 directional antennas (120°)** or **6 (60°)**. One sector only "sees" the co-channel cells in front of it, so the first-tier interferers drop from **6 to 2 or 1**. Q is unchanged, but S/I = Q⁴ / interferers goes up, and a **smaller N passes 18 dB**.
+
+![Sectoring](figures/step6_sectoring.png)
+
+**A. S/I for every N and antenna option** (n = 4; bold = meets 18 dB)
+
+| N | Q | Omni (6 interferers) | 120° (2) | 60° (1) |
+|---|---|---|---|---|
+| 1 | 1.73 | 1.8 dB | 6.5 dB | 9.5 dB |
+| 3 | 3.00 | 11.3 dB | 16.1 dB | **19.1 dB** |
+| 4 | 3.46 | 13.8 dB | **18.6 dB** | **21.6 dB** |
+| 7 | 4.58 | **18.7 dB** | **23.4 dB** | **26.4 dB** |
+
+**B. Smallest usable N per option, for Kigali with 1 km cells** (281 cells)
+
+| Option | Smallest usable N | Channels per cell (per sector) | Channels in city | vs omni | Traffic carried at 2% blocking | vs omni |
+|---|---|---|---|---|---|---|
+| Omni | 7 | 57 (57) | 16,017 | 1.00× | 13,155 Erlangs | 1.00× |
+| 120° | 4 | 99 (33) | 27,819 | **1.74×** | 20,759 Erlangs | **1.58×** |
+| 60° | 3 | 132 (22) | 37,092 | **2.32×** | 25,115 Erlangs | **1.91×** |
+
+**C. The cost: trunking efficiency.** Sectoring splits a cell's channels into separate pools, and a call in one sector cannot borrow a free channel from another. Small pools must keep more channels idle to hold blocking at 2% (Erlang B). At the same N = 7:
+
+| Option | Channel pools per cell | Traffic per cell at 2% | Compared with omni |
+|---|---|---|---|
+| Omni | 1 × 57 | 46.8 Erlangs | 100% |
+| 120° | 3 × 19 | 37.0 Erlangs | 79% |
+| 60° | 6 × 9 | 26.1 Erlangs | 56% |
+
+**Reading it:**
+
+* **Sectoring raises capacity only by allowing a smaller N.** On its own it adds no channels; it divides the existing ones. The gain comes from the shorter reuse distance it makes safe: N = 7 → 4 (120°) or 3 (60°).
+* **The real gain is smaller than the channel count suggests.** Counting channels, 60° sectors give 2.32×; counting the traffic actually carried at 2% blocking, they give 1.91×. Trunking takes part of the gain back.
+* **Other costs:** 3 or 6 antennas and radios per site, and handovers between sectors of the same cell (intra-cell handover, see problem 1).
+* **This matches the frequency-reuse project's lab 6**, where N = 4 with 3 sectors reached 18.6 dB.
+* Sectoring and splitting are independent, so they can be combined (step 7 summarises both).

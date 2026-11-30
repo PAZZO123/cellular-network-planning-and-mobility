@@ -42,6 +42,13 @@ SPLIT_RADII_KM = [1.0, 0.5, 0.25]
 DENSE_CORE_KM2 = 134.0
 CORE_RADIUS_KM = 0.5
 
+# --- Sectoring (step 6) ---------------------------------------------------------------
+# (name, sectors per cell, first-tier co-channel interferers seen by one sector).
+# A directional antenna only "sees" the co-channel cells in front of it: 6 -> 2 -> 1.
+SECTOR_OPTIONS = [("omni", 1, 6), ("120 deg", 3, 2), ("60 deg", 6, 1)]
+# Grade of service for the trunking check: 2 % of call attempts blocked (Erlang B).
+GRADE_OF_SERVICE = 0.02
+
 # --- Assumptions (stated so the results can be checked) -------------------------------
 # * Channels are divided equally among the N cells of a cluster; a channel cannot be split,
 #   so each cell gets floor(total / N) channels (left-over channels are reported, not used).
