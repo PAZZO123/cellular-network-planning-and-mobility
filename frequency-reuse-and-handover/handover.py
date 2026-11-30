@@ -46,6 +46,37 @@ def run_rule(rsrp_a, rsrp_b, hysteresis_db=0.0, ttt_samples=1, start_cell=0, str
     return np.array(serving_log), handovers
 
 
+def run_rule_multi(traces, hysteresis_db=0.0, ttt_samples=1, start_cell=0, offsets_db=None):
+    """Same rule for ANY number of cells (lab tasks 2 and 5).
+
+    At each sample the candidate is the STRONGEST neighbour (after adding its offset).
+    A handover to it fires when it beats the serving cell by more than `hysteresis_db`
+    for `ttt_samples` consecutive samples. If the strongest neighbour changes, the
+    streak restarts for the new candidate.
+
+    `offsets_db[c]` is a cell-specific bias added to cell c's measurement when it is a
+    CANDIDATE (positive = easier to hand over INTO that cell). This is how operators
+    steer traffic for load balancing (Cell Individual Offset)."""
+    traces = [np.asarray(tr) for tr in traces]
+    k = len(traces)
+    offsets = list(offsets_db) if offsets_db is not None else [0.0] * k
+    serving, streak, candidate = start_cell, 0, None
+    serving_log, handovers = [], []
+    for t in range(len(traces[0])):
+        scores = [traces[c][t] + offsets[c] if c != serving else -np.inf for c in range(k)]
+        best = int(np.argmax(scores))
+        if scores[best] > traces[serving][t] + hysteresis_db:
+            streak = streak + 1 if best == candidate else 1
+            candidate = best
+            if streak >= ttt_samples:
+                serving, streak, candidate = best, 0, None
+                handovers.append(t)
+        else:
+            streak, candidate = 0, None
+        serving_log.append(serving)
+    return np.array(serving_log), handovers
+
+
 def naive_rule(rsrp_a, rsrp_b, start_cell=0):
     """Step 9: hand over whenever the neighbour's current value newly exceeds the serving
     cell's, with no margin and no timer."""
