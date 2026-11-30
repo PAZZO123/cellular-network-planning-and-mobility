@@ -11,7 +11,9 @@
 | 1 | `step1_check_env.py` | Checks that NumPy and Matplotlib work | done |
 | 2 | `step2_hex_centers.py` (+ `hexgrid.py`) | Centre coordinates of cells in rings around the origin, using axial coordinates (q, r) and radius R | done |
 | 3 | `step3_frequency_groups.py` (+ `hexgrid.py`) | Frequency group 1..N for every cell, from axial coordinates and the tiling vectors from i, j | done |
-| 4–6 | (next) | Layouts for N = 1, 3, 4, 7, side-by-side plots, Q-vs-N table | to do |
+| 4 | `step4_layouts.py` | Layouts of 19 clusters (centre + 2 rings) for N = 1, 3, 4, 7 | done |
+| 5 | `step5_plot_layouts.py` | The four layouts side by side, at the same scale | done |
+| 6 | `step6_q_table.py` | Summary table of N, Q and groups visible (+ CSV) | done |
 
 ### Step 2 result
 
@@ -35,5 +37,20 @@ Walk *i* cells, turn 60°, walk *j* cells: that lands on the nearest cell with t
 | 12 | 2 | 2 | 12 | 6.000 | 6.000 |
 
 The measured distance matches the formula Q = D/R = √(3N) for every N, and for N ≥ 3 no cell shares a group with any of its six neighbours.
+
+### Steps 4–6 result
+
+![Reuse layouts for N = 1, 3, 4, 7](figures/step5_reuse_layouts.png)
+
+Each layout is a centre cluster plus two rings of copies (1 + 6 + 12 = 19 clusters; 19 × N cells), placed at whole-number combinations of the tiling vectors a and b. Every group appears exactly 19 times. The panels share one scale, and the red circle (radius D) passes through the nearest cells reusing group 1.
+
+| N | Q = √(3N) | D for R = 1 km | groups visible | share of spectrum per cell |
+|---|---|---|---|---|
+| 1 | 1.732 | 1.73 km | 1 | 100% |
+| 3 | 3.000 | 3.00 km | 3 | 33% |
+| 4 | 3.464 | 3.46 km | 4 | 25% |
+| 7 | 4.583 | 4.58 km | 7 | 14% |
+
+**Trade-off:** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
 | 7–14 | (next) | Signal traces, three handover rules, comparison | to do |
 | Lab tasks 1–6 | (later) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |

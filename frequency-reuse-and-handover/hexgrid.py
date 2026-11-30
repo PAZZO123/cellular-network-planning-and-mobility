@@ -101,6 +101,33 @@ def frequency_group(q, r, N):
     return _label_cache[N][_class_key(q, r, N)]
 
 
+# ---------------------------------------------------------------- whole layouts (step 4)
+
+def base_cluster(N):
+    """One cluster: for each frequency group, the cell of that group closest to the centre.
+    Together these N cells use every frequency exactly once."""
+    best = {}
+    for q, r in cells_within(N + 1):
+        d = math.dist((0, 0), axial_to_xy(q, r, 1))
+        g = frequency_group(q, r, N)
+        if g not in best or d < best[g][0] - 1e-9:
+            best[g] = (d, (q, r))
+    return [best[g][1] for g in sorted(best)]
+
+
+def layout(N, cluster_rings=2):
+    """Step 4: cells covering `cluster_rings` rings of clusters around a centre cluster.
+    The cluster copies sit at m*a + n*b; the a/b lattice is itself hexagonal, so 'rings of
+    clusters' are counted with the same ring rule as cells. Returns {(q, r): group}."""
+    a, b = tiling_vectors(N)
+    cells = {}
+    for m, n in cells_within(cluster_rings):
+        oq, orr = m * a[0] + n * b[0], m * a[1] + n * b[1]
+        for q, r in base_cluster(N):
+            cells[(q + oq, r + orr)] = frequency_group(q + oq, r + orr, N)
+    return cells
+
+
 def hex_corners(x, y, R):
     """The six corner points of a pointy-top hexagon centred at (x, y)."""
     return [(x + R * math.cos(math.radians(60 * k - 30)), y + R * math.sin(math.radians(60 * k - 30))) for k in range(6)]
