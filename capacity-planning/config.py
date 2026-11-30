@@ -25,6 +25,13 @@ COVERAGE_AREA_KM2 = 730.0
 # Cell radius R = centre-to-corner distance of the hexagon. 1 km is a typical urban macrocell.
 CELL_RADIUS_KM = 1.0
 
+# --- Interference (used to read the trade-off) --------------------------------------
+# Path-loss exponent n: signal power falls as distance^-n. About 4 in a built-up city.
+PATH_LOSS_EXPONENT = 4
+# Minimum acceptable signal-to-interference ratio at the cell edge. 18 dB is the classic
+# analogue (AMPS) target; digital systems tolerate less, but we keep the textbook figure.
+MIN_SIR_DB = 18.0
+
 # --- Assumptions (stated so the results can be checked) -------------------------------
 # * Channels are divided equally among the N cells of a cluster; a channel cannot be split,
 #   so each cell gets floor(total / N) channels (left-over channels are reported, not used).
