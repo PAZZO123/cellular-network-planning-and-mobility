@@ -123,6 +123,63 @@ Over-tuning (6 dB, 1.5 s) delays the handover by 11 s and lets the serving signa
 
 Raw numbers: `figures/step6_q_table.csv` (Part A) and `figures/step14_summary.csv` (Part B).
 
+## Interpretation (deliverable paragraph)
+
+The co-channel reuse ratio Q = D/R = √(3N) grew steadily with the cluster size: 1.73 for N = 1, 3.00 for N = 3, 3.46 for N = 4 and 4.58 for N = 7. In the layouts, cells sharing a frequency group moved visibly further apart as N increased, so co-channel interference falls. But each cell then receives only 1/N of the spectrum, so capacity falls with it: the core capacity-versus-interference trade-off of frequency reuse. On the handover side, the naive trigger, which switches the instant the neighbour edges ahead, produced 27 handovers on a walk that needed only one. Twenty-five of them were rapid returns to the cell just left: the **ping-pong effect**, caused purely by noise and shadowing near the cell edge. A 3 dB hysteresis margin cut the count to 5, but single noisy samples still jumped the margin. Adding a 0.5 s time-to-trigger removed every ping-pong and left exactly one handover at 17.4 s, while the serving signal never fell below −100 dBm. Tuning further brought no benefit and real danger: a 6 dB margin with a 1.5 s timer delayed the handover until 23.9 s and let the serving signal sink to −103 dBm. That is the **too-late handover** risk, which in a live network can become a radio link failure. Hysteresis and time-to-trigger must therefore be balanced, not maximised. *(≈ 230 words)*
+
+## Lab task results
+
+### Lab 1: larger clusters (N = 9, 12)
+
+![Lab 1](figures/lab1_larger_clusters.png)
+
+| N | Q | spectrum per cell | first-tier S/I (n = 4) |
+|---|---|---|---|
+| 7 | 4.58 | 14% | 18.7 dB |
+| 9 | 5.20 | 11% | 20.8 dB |
+| 12 | 6.00 | 8% | 23.3 dB |
+
+Using S/I = Q⁴/6 for the six nearest co-channel cells: beyond N = 7, interference keeps falling but each extra step buys less (+2.1 dB, then +2.5 dB) while capacity per cell keeps shrinking (14% → 11% → 8%). N = 7 is the smallest cluster that clears the 18 dB target analogue systems needed, which is why it became the classic choice. N = 9 or 12 only makes sense where interference is unusually severe.
+
+### Lab 2: three cells, strongest neighbour
+
+![Lab 2](figures/lab2_three_neighbours.png)
+
+A third cell C rises later as the phone moves on. Every rule now compares the serving cell with the **strongest** of the other two. With more cells there are more noisy crossings: the naive rule makes **51 handovers (42 ping-pongs)** and hysteresis alone makes 8, but hysteresis + TTT gives the ideal **A → B → C in exactly 2 handovers** (17.4 s and 25.8 s).
+
+### Lab 3: margin × TTT sweep (what MRO automates)
+
+![Lab 3](figures/lab3_joint_sweep.png)
+
+Of 195 combinations, 147 keep the serving signal above −100 dBm. The best acceptable one for this walk is **1.5 dB + TTT 0.2 s** (1 handover at 16.7 s); our step 12 choice of 3 dB + 0.5 s is also acceptable. The hatched corner (large margin plus long TTT) is the too-late zone. The best setting depends on the particular walk, which is why real networks re-tune continuously from live statistics (MRO) rather than fixing one value.
+
+### Lab 4: faster movement
+
+![Lab 4](figures/lab4_fast_device.png)
+
+The same route covered 2×, 4× and 8× faster (trend ×k, random-walk step ×√k), with 40 random walks per speed:
+
+| Setting | walking | ×2 | ×4 | ×8 |
+|---|---|---|---|---|
+| 3 dB + TTT 0.5 s (walking-tuned): runs with no too-late handover | 90% | 90% | 72% | 70% |
+| 3 dB + TTT 1.0 s | 75% | 72% | 60% | 42% |
+| 6 dB + TTT 1.5 s | 50% | 25% | 22% | **2%** |
+| Naive rule: mean handovers | 24.7 | 13.0 | 6.5 | 3.4 |
+
+Speed **reduces** ping-pong (the signals separate quickly, so fewer noise flips) but makes long margins and timers **dangerous**: a fixed TTT now covers more distance while the serving signal falls. Highways and railways need shorter TTTs, which is why operators tune these per cell and per mobility scenario.
+
+### Lab 5: load-balancing bias
+
+![Lab 5](figures/lab5_load_balancing_bias.png)
+
+A bias of X dB added to cell B's measurement when B is the candidate makes it easier to hand over into B (a Cell Individual Offset). With TTT 0.5 s, a 4 dB bias moves users to B **3.4 s earlier** (14.0 s instead of 17.4 s) while A is still slightly stronger, with no ping-pong: congested cell A sheds traffic. **Without a timer the same bias backfires**: handovers rise from 5 to 15, because moving to B is easy but returning to A is still judged on the raw signal, so the phone bounces. Load-balancing biases need a time-to-trigger alongside them.
+
+### Lab 6: three 120° sectors
+
+![Lab 6](figures/lab6_sectoring.png)
+
+With directional antennas at 30°, 150° and 270°, a phone at the edge of the centre site's α sector only hears co-channel α sectors whose beams point towards it: **2 of the 6** first-tier sites (red) for N = 4 and 7 (3 for N = 3, whose sites are so close that one sits at the beam edge). That is about a 4.8 dB S/I gain. With sectors, **N = 4 reaches 18.6 dB**, above the 18 dB target that needed N = 7 without them, so each cell gets 7/4 = 1.75× more channels. The costs are more antennas, handovers between sectors of the same site, and some trunking-efficiency loss from splitting a cell's channels three ways.
+
 **Trade-off (Part A):** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
 | 7 | `step7_serving_trace.py` (+ `signals.py`) | Serving-cell RSRP: 300 samples = trend + random walk + noise | done |
 | 8 | `step8_neighbour_trace.py` | Neighbour-cell RSRP rising towards the phone; the two curves cross and stay close | done |
@@ -130,4 +187,9 @@ Raw numbers: `figures/step6_q_table.csv` (Part A) and `figures/step14_summary.cs
 | 11 | `step11_hysteresis.py` | Hysteresis-only rule (3 dB), plus a 0–6 dB margin sweep | done |
 | 12 | `step12_hysteresis_ttt.py` | Hysteresis (3 dB) + time-to-trigger (5 samples), plus a TTT sweep | done |
 | 13–14 | `step13_14_compare.py` | Stacked three-rule comparison, count table, too-late-handover check (+ CSV) | done |
-| Lab tasks 1–6 | (next) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |
+| Lab 1 | `lab1_larger_clusters.py` | N = 9 and 12; S/I estimate vs capacity | done |
+| Lab 2 | `lab2_three_neighbours.py` | Third cell; rules always pick the strongest neighbour | done |
+| Lab 3 | `lab3_joint_sweep.py` | Margin × TTT sweep: fewest handovers with serving ≥ −100 dBm (MRO) | done |
+| Lab 4 | `lab4_fast_device.py` | Same route at 2×, 4×, 8× speed, 40 random walks each | done |
+| Lab 5 | `lab5_load_balancing_bias.py` | Bias towards one cell for load balancing | done |
+| Lab 6 | `lab6_sectoring.py` | Three 120° sectors: which co-channel cells still interfere | done |

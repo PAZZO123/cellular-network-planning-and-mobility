@@ -29,7 +29,7 @@ CE80762 Mobile Communications · Group 2
 
 | Problem | Status |
 |---|---|
-| 1. Frequency reuse and handover | procedure steps 1–14 complete (reuse planner + handover simulator); lab tasks 1–6 next |
+| 1. Frequency reuse and handover | **complete**: procedure steps 1–14, lab tasks 1–6, interpretation paragraph |
 | 2. Capacity planning | not started |
 | 3. Connection state machine | not started |
 
