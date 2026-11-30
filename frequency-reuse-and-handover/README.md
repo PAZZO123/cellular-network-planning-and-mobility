@@ -10,12 +10,30 @@
 |---|---|---|---|
 | 1 | `step1_check_env.py` | Checks that NumPy and Matplotlib work | done |
 | 2 | `step2_hex_centers.py` (+ `hexgrid.py`) | Centre coordinates of cells in rings around the origin, using axial coordinates (q, r) and radius R | done |
-| 3–6 | (next) | Frequency groups for N, layouts for N = 1, 3, 4, 7, Q-vs-N table | to do |
+| 3 | `step3_frequency_groups.py` (+ `hexgrid.py`) | Frequency group 1..N for every cell, from axial coordinates and the tiling vectors from i, j | done |
+| 4–6 | (next) | Layouts for N = 1, 3, 4, 7, side-by-side plots, Q-vs-N table | to do |
 
 ### Step 2 result
 
 ![Hexagonal cells in two rings](figures/step2_hex_grid.png)
 
 Two rings around the origin give 19 cells (1 + 6 + 12; in general 1 + 3k(k+1)). Every neighbouring pair of centres is exactly √3·R apart, which the script checks.
+
+### Step 3 result
+
+![Frequency groups for N = 7](figures/step3_groups_N7.png)
+
+Walk *i* cells, turn 60°, walk *j* cells: that lands on the nearest cell with the same frequency group, and N = i² + ij + j². In axial coordinates this is the vector **a = (i, j)**; rotating it 60° gives **b = (−j, i + j)**. Two cells share a group exactly when their difference is a whole-number combination of a and b.
+
+| N | i | j | groups used | nearest same-group distance D/R | √(3N) |
+|---|---|---|---|---|---|
+| 1 | 1 | 0 | 1 | 1.732 | 1.732 |
+| 3 | 1 | 1 | 3 | 3.000 | 3.000 |
+| 4 | 2 | 0 | 4 | 3.464 | 3.464 |
+| 7 | 2 | 1 | 7 | 4.583 | 4.583 |
+| 9 | 3 | 0 | 9 | 5.196 | 5.196 |
+| 12 | 2 | 2 | 12 | 6.000 | 6.000 |
+
+The measured distance matches the formula Q = D/R = √(3N) for every N, and for N ≥ 3 no cell shares a group with any of its six neighbours.
 | 7–14 | (next) | Signal traces, three handover rules, comparison | to do |
 | Lab tasks 1–6 | (later) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |

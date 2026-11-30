@@ -45,6 +45,62 @@ def hex_centers(rings, R):
     return [(q, r, *axial_to_xy(q, r, R)) for q, r in cells_within(rings)]
 
 
+# ---------------------------------------------------------------- frequency groups (step 3)
+#
+# How to find the nearest cell that reuses YOUR frequencies (the classic rule):
+#   walk i cells in a straight line, turn 60 degrees counter-clockwise, walk j more cells.
+# A cluster then holds N = i^2 + i*j + j^2 cells.
+#
+# In axial coordinates "i steps along q, then j steps along the 60-degree-rotated direction"
+# is simply the vector a = (i, j). Rotating it by another 60 degrees gives b = (-j, i + j).
+# The co-channel cells of the centre are exactly the cells m*a + n*b (m, n any integers),
+# so two cells share a frequency group when their difference is such a combination.
+
+def ij_for(N):
+    """Smallest (i, j) with i >= j >= 0 and i^2 + i*j + j^2 == N, or None if N can't tile a hex grid."""
+    for i in range(0, N + 1):
+        for j in range(0, i + 1):
+            if i * i + i * j + j * j == N:
+                return i, j
+    return None
+
+
+def valid_cluster_sizes(limit):
+    """All N <= limit that tile a hexagonal grid exactly (1, 3, 4, 7, 9, 12, 13, ...)."""
+    return [n for n in range(1, limit + 1) if ij_for(n)]
+
+
+def tiling_vectors(N):
+    """The two co-channel offset vectors a, b (axial) for cluster size N."""
+    i, j = ij_for(N)
+    return (i, j), (-j, i + j)
+
+
+def _class_key(q, r, N):
+    """Which co-channel class (q, r) belongs to: writes (q, r) in the basis (a, b),
+    multiplies by N to stay in integers, and reduces mod N."""
+    i, j = ij_for(N)
+    return (((i + j) * q + j * r) % N, (-j * q + i * r) % N)
+
+
+_label_cache = {}
+
+
+def frequency_group(q, r, N):
+    """Step 3: frequency-group label 1..N for cell (q, r) in a cluster of size N.
+    Labels are numbered outward from the centre cell (which is group 1)."""
+    if N not in _label_cache:
+        if not ij_for(N):
+            raise ValueError(f"N = {N} is not of the form i^2 + ij + j^2")
+        labels, rings = {}, 1
+        while len(labels) < N:                      # look far enough out to meet every class once
+            for cq, cr in sorted(cells_within(rings), key=lambda c: (ring_of(*c), math.atan2(*axial_to_xy(c[0], c[1], 1)[::-1]))):
+                labels.setdefault(_class_key(cq, cr, N), len(labels) + 1)
+            rings += 1
+        _label_cache[N] = labels
+    return _label_cache[N][_class_key(q, r, N)]
+
+
 def hex_corners(x, y, R):
     """The six corner points of a pointy-top hexagon centred at (x, y)."""
     return [(x + R * math.cos(math.radians(60 * k - 30)), y + R * math.sin(math.radians(60 * k - 30))) for k in range(6)]
