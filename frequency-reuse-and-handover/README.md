@@ -77,9 +77,16 @@ The neighbour cell B starts at −98 dBm and rises 0.05 dB per sample, with its 
 
 The naive rule ("hand over the moment the other cell is stronger") makes **27 handovers** in 30 seconds. The ideal for this walk is **1** (A → B once, at about 13 s). 25 of the 26 return handovers go back to the cell just left within 1 second; most are only 0.1 s apart. The phone walked in a straight line, so every extra handover came from noise and shadowing alone. Each one costs signalling and briefly interrupts data.
 
+### Step 11 result: hysteresis margin
+
+![Hysteresis rule and margin sweep](figures/step11_hysteresis.png)
+
+The neighbour must now beat the serving cell by **more than 3 dB** (the green dashed line is the bar to beat). Handovers fall from **27 to 5**, and the first one comes 1 s later (13.9 s instead of 12.9 s). The sweep shows the count dropping fast up to about 2.5 dB, then flattening. **Even a 6 dB margin still leaves 3 handovers**: the two cells' noise combines (about 2.8 dB spread on their difference), so a single noisy spike can still jump the bar for one sample. A margin alone can't fully stop ping-pong, which is why step 12 adds a timer.
+
 **Trade-off (Part A):** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
 | 7 | `step7_serving_trace.py` (+ `signals.py`) | Serving-cell RSRP: 300 samples = trend + random walk + noise | done |
 | 8 | `step8_neighbour_trace.py` | Neighbour-cell RSRP rising towards the phone; the two curves cross and stay close | done |
 | 9–10 | `step9_10_naive_handover.py` (+ `handover.py`) | Naive rule (no margin, no timer): run, mark and count handovers | done |
-| 11–14 | (next) | Hysteresis, hysteresis + TTT, stacked comparison, count table | to do |
+| 11 | `step11_hysteresis.py` | Hysteresis-only rule (3 dB), plus a 0–6 dB margin sweep | done |
+| 12–14 | (next) | Hysteresis + TTT, stacked comparison, count table and late-handover check | to do |
 | Lab tasks 1–6 | (later) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |
