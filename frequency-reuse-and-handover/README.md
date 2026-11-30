@@ -65,7 +65,14 @@ RSRP[t] = start + slope·t + random walk[t] + noise[t], with one sample every 10
 
 A fixed random seed makes every run identical, so the later handover comparisons are fair.
 
+### Step 8 result
+
+![Serving and neighbour traces crossing](figures/step8_both_traces.png)
+
+The neighbour cell B starts at −98 dBm and rises 0.05 dB per sample, with its own random walk and noise (seed 2). It first becomes stronger at **12.9 s**. Between about 11 s and 21 s the two signals keep coming within ±3 dB of each other, and **"which cell is stronger" flips 27 times**. Each flip is a handover for a rule that switches the instant the neighbour edges ahead (step 9).
+
 **Trade-off (Part A):** a larger N pushes same-frequency cells further apart, so there is less co-channel interference. But it splits the spectrum among more cells, so each cell has fewer channels and capacity is lower. A smaller N is the reverse.
 | 7 | `step7_serving_trace.py` (+ `signals.py`) | Serving-cell RSRP: 300 samples = trend + random walk + noise | done |
-| 8–14 | (next) | Neighbour trace, three handover rules, comparison | to do |
+| 8 | `step8_neighbour_trace.py` | Neighbour-cell RSRP rising towards the phone; the two curves cross and stay close | done |
+| 9–14 | (next) | Naive, hysteresis and hysteresis + TTT handover rules, comparison | to do |
 | Lab tasks 1–6 | (later) | N = 9 and 12, three neighbours, parameter sweep, high speed, load-balancing bias, sectoring | to do |
