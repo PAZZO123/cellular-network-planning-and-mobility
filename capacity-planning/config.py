@@ -32,6 +32,16 @@ PATH_LOSS_EXPONENT = 4
 # analogue (AMPS) target; digital systems tolerate less, but we keep the textbook figure.
 MIN_SIR_DB = 18.0
 
+# --- Cell splitting (step 5) ----------------------------------------------------------
+# Reuse factor kept fixed while splitting: the smallest N that meets MIN_SIR_DB (step 4).
+SPLIT_N = 7
+# Cell radii to compare: each split halves R (one big cell -> about four smaller ones).
+SPLIT_RADII_KM = [1.0, 0.5, 0.25]
+# Real operators split only where traffic is dense. Dense core: Nyarugenge district
+# (Kigali's city centre), about 134 km^2; the rest of the city keeps 1 km cells.
+DENSE_CORE_KM2 = 134.0
+CORE_RADIUS_KM = 0.5
+
 # --- Assumptions (stated so the results can be checked) -------------------------------
 # * Channels are divided equally among the N cells of a cluster; a channel cannot be split,
 #   so each cell gets floor(total / N) channels (left-over channels are reported, not used).

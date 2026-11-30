@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 1–3 | `step1_3_capacity.py` (+ `config.py`, `capacity.py`) | Inputs; channels per cell for each N; cells needed and total capacity | done |
 | 4 | `step4_q_vs_capacity.py` | Q and S/I for each N, beside capacity | done |
-| 5 | (next) | Cell splitting: smaller R, same area | to do |
+| 5 | `step5_cell_splitting.py` | Cell splitting: smaller R, same area | done |
 | 6 | (next) | Sectoring discussion and numbers | to do |
 | 7 | (next) | Summary table and comparison charts | to do |
 | 8 | (next) | Written analysis (300–500 words): dense urban vs rural | to do |
@@ -52,3 +52,32 @@ Q = D/R = √(3N) says how far apart same-frequency cells are, measured in cell 
 **Reading it:** capacity and S/I move in opposite directions. Every step down in N buys capacity but brings co-channel cells closer, and S/I collapses (N = 1 is only 1.8 dB, so a call would be mostly interference). With omni cells, **only N = 7 is usable**, so Kigali's real capacity with 1 km cells is **16,017 simultaneous calls**, not 112,400.
 
 The rest of the project is about getting capacity back without breaking the 18 dB limit: **cell splitting** (step 5: more, smaller cells, same N) and **sectoring** (step 6: fewer interferers, which lets a smaller N pass).
+
+## Step 5 result: cell splitting
+
+Keep **N = 7** (the only reuse factor that met 18 dB) and make the cells smaller. Each cell still gets 57 channels, but the same 730 km² now holds more cells.
+
+![Cell splitting](figures/step5_cell_splitting.png)
+
+**A. Split the whole city**
+
+| R (km) | Cell area | Cells (sites) | Capacity (calls) | Gain | Calls per km² | D (km) | S/I | Tx power vs 1 km cell |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 2.598 km² | 281 | 16,017 | 1× | 21.9 | 4.58 | 18.7 dB | 0 dB |
+| 0.5 | 0.650 km² | 1,124 | 64,068 | **4×** | 87.8 | 2.29 | 18.7 dB | −12 dB |
+| 0.25 | 0.162 km² | 4,496 | 256,272 | **16×** | 351.1 | 1.15 | 18.7 dB | −24 dB |
+
+**B. Split only the dense core** (Nyarugenge, about 134 km², to 0.5 km cells; the other 596 km² keep 1 km cells)
+
+| Area | Cells | Calls | Calls per km² |
+|---|---|---|---|
+| Core, R = 0.5 km | 207 | 11,799 | 88 |
+| Rest, R = 1 km | 230 | 13,110 | 22 |
+| **Whole city** | **437** | **24,909 (1.56×)** | |
+
+**Reading it:**
+
+* **Halving R gives about 4× the capacity**, because cell area goes with R², so four times as many cells fit. Capacity ∝ 1/R².
+* **Interference does not get worse.** The reuse distance D shrinks with R, so Q = D/R = √21 = 4.58 and S/I stays at 18.7 dB. Splitting is the one lever that adds capacity without touching the 18 dB limit.
+* **Each smaller cell transmits less**: P_new = P_old·(R_new/R_old)⁴, so −12 dB per halving. Otherwise the small cells would reach into their co-channel neighbours.
+* **The cost is sites.** Going from 281 to 4,496 base stations is a 16× bill for masts, power and backhaul, plus many more handovers for moving users (problem 1). That is why operators split **only where the traffic is**: splitting just the city centre adds 156 sites instead of 843 and puts 4× the capacity exactly where it is needed.
