@@ -30,7 +30,7 @@ CE80762 Mobile Communications · Group 2
 | Problem | Status |
 |---|---|
 | 1. Frequency reuse and handover | **complete**: procedure steps 1–14, lab tasks 1–6, interpretation paragraph |
-| 2. Capacity planning | steps 1–7 of 8 done (inputs, channels per cell, capacity for Kigali, Q and S/I vs capacity, cell splitting, sectoring, summary) |
+| 2. Capacity planning | **complete**: steps 1–8 (capacity for Kigali, Q and S/I trade-off, cell splitting, sectoring with Erlang B, summary, written analysis) |
 | 3. Connection state machine | not started |
 
 ## Run it

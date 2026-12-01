@@ -11,7 +11,7 @@
 | 5 | `step5_cell_splitting.py` | Cell splitting: smaller R, same area | done |
 | 6 | `step6_sectoring.py` | Sectoring discussion and numbers (with Erlang B trunking check) | done |
 | 7 | `step7_summary.py` | Summary table, comparison charts and CSVs of every plan | done |
-| 8 | (next) | Written analysis (300–500 words): dense urban vs rural | to do |
+| 8 | [`ANALYSIS.md`](ANALYSIS.md) | Written analysis (300–500 words): dense urban vs rural | done |
 
 ## Steps 1–3 result
 
@@ -153,3 +153,7 @@ Every combination of the three levers (4 values of N × 3 antenna options × 3 c
 | Sectoring | 1.7× to 2.3× (1.6× to 1.9× in traffic) | raises it | more antennas; trunking loss; intra-cell handovers |
 | Cell splitting | 4× per halving of R | unchanged | many more sites, backhaul, handovers |
 | Both | multiplies | meets 18 dB | both costs |
+
+## Step 8: written analysis
+
+The 486-word analysis of dense urban vs rural planning, and why splitting and sectoring are preferred once N is at its interference limit, is in **[ANALYSIS.md](ANALYSIS.md)**.

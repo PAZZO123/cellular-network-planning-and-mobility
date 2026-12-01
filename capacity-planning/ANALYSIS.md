@@ -1,0 +1,15 @@
+# Step 8: Analysis — dense urban vs rural capacity planning
+
+A fixed licence of 20 MHz holds only 400 duplex channels, so capacity depends on how often those channels are reused. Our Kigali model shows the core trade-off. Shrinking the cluster size from N = 7 to N = 1 multiplies capacity by seven (16,017 to 112,400 simultaneous calls), but it also shrinks the reuse ratio Q = √(3N) from 4.58 to 1.73. Signal-to-interference then falls from 18.7 dB to 1.8 dB, far below the 18 dB target. With omni cells, N = 7 is the smallest usable cluster, which caps a 1 km network at about 16,000 calls.
+
+**Dense urban areas** such as central Kigali are capacity-limited: there are more users per square kilometre than channels. Lowering N further is not an option, because interference already sets the floor. Two techniques raise capacity while keeping S/I acceptable.
+
+*Cell splitting* reduces the cell radius. Because a cell's area scales with R², halving R fits four times as many cells into the same area: 64,068 calls at 0.5 km and 256,272 at 0.25 km. S/I does not change, since the reuse distance shrinks in proportion to R and Q stays at 4.58. The cost is infrastructure: 4,496 sites instead of 281, each needing power, backhaul and land, plus more frequent handovers for moving users. For this reason operators split selectively. Splitting only the 134 km² city centre adds 156 sites (not 843) and quadruples capacity where the demand is.
+
+*Sectoring* replaces each omni antenna with three or six directional antennas. Each sector sees two or one co-channel interferers instead of six, so S/I rises by 4.8 or 7.8 dB. That margin lets N drop to 4 (120°) or 3 (60°) while still meeting 18 dB, giving 1.74× or 2.32× more channels. Trunking takes part of that gain back: smaller channel pools carry less traffic at 2% blocking, so the real gain is 1.58× or 1.91×. Combining both levers reaches 37 times the baseline. This is why, once N has reached its interference limit, splitting and sectoring are the tools of choice: they add capacity without breaking the S/I requirement.
+
+**Rural areas** face the opposite problem. Traffic is light, so they are coverage-limited: the task is to reach every village with as few sites as possible. Large cells (several kilometres, or tens of kilometres with tall masts) and a conservative N = 7 are appropriate there. A few channels per cell already exceed the demand, and splitting would only multiply cost without adding useful capacity. Sectoring still helps rural sites, but mainly through antenna gain, which extends range, rather than through tighter reuse.
+
+The planning approach therefore differs by environment. Rural networks are designed for coverage, and dense urban networks for capacity. A national operator like those serving Rwanda uses both: large omni or three-sector macrocells across the countryside, and split, sectored and eventually small cells in Kigali's busiest districts. Spectrum is the scarce resource; cell geometry is how an operator stretches it.
+
+*486 words. All figures come from steps 1–7 of this folder ([README](README.md)).*
