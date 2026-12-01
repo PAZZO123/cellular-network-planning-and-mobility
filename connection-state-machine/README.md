@@ -13,7 +13,7 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 |---|---|---|---|
 | 1 | `step1_state_diagram.py` (+ `fsm.py`) | States, allowed transitions and triggers, as a table and a diagram (including the RLF path) | done |
 | 2 | `step2_random_access.py` (+ `config.py`, `machine.py`) | Idle → Random Access (4 RACH steps) → Connected | done |
-| 3 | (next) | Connected → Handover → Connected, driven by a policy | to do |
+| 3 | `step3_handover.py` (+ `policies.py`, `machine.simulate`) | Connected → Handover → Connected, driven by a policy; radio link failure | done |
 | 4 | (next) | Naive and hysteresis + TTT policies as interchangeable functions | to do |
 | 5 | (next) | Scripted three-cell scenario A → B → C (signal series) | to do |
 | 6 | (next) | Run under each policy, time-stamped transition log | to do |
@@ -93,3 +93,41 @@ Connected after **51 ms and 3 attempts** (1 missed preamble, 1 collision).
 ![Random access](figures/step2_random_access.png)
 
 **Reading it:** the clean four steps take 14 ms. Missed preambles add 10-ms waits, and power ramping makes each retry more likely to be heard. Collisions are a **load** problem: with 64 preambles, 40 other phones give a 47% chance of a clash, doubling the average attach time, and 15 attaches in 10,000 fail outright. This is the same Idle → Connected path a phone must repeat after every radio link failure, which is why a too-late handover (T12) is costly.
+
+## Step 3 result: handover and radio link failure
+
+`simulate()` in [`machine.py`](machine.py) walks through a journey one measurement at a time (every 100 ms). What it does at each sample depends on the state:
+
+| State | Check, in this order |
+|---|---|
+| **Connected** | 1. Has the serving cell been below **−110 dBm for 400 ms**? → radio link failure, Idle (T11). 2. Otherwise ask the **policy**; if it names a target → Handover (T9). |
+| **Handover in progress** | 1. Has the *source* cell been below −110 dBm for 400 ms? → radio link failure before the handover finished, Idle (**T12, too late**). 2. After **300 ms** (report, preparation, command, access to target) → Connected to the target (T10). |
+| **Idle** | After a 200 ms cell reselection, random access (step 2) to the strongest cell. |
+
+The policy is any object with `reset()` and `decide(serving, readings) → target or None` ([`policies.py`](policies.py)), so step 4 can swap policies without touching the simulator. Step 3 uses one generic rule: hand over when a neighbour beats the serving cell by **3 dB for 300 ms**.
+
+The same policy is run on two 20-second walks from cell A towards cell B:
+
+**A. Open street:** A fades smoothly while B grows.
+
+```
+ 11.20 s  T9   Connected            -> Handover in progress  margin 3 dB, TTT 3 samples: B -92.5 dBm vs serving A -98.7 dBm -> hand over to B
+ 11.50 s  T10  Handover in progress -> Connected             handover A -> B complete (-89.8 dBm)
+```
+
+A timely handover with no loss of service.
+
+**B. Street corner:** at 10.5 s the phone turns behind a building and A drops 20 dB at once.
+
+```
+ 10.70 s  T9   Connected            -> Handover in progress  margin 3 dB, TTT 3 samples: B -91.6 dBm vs serving A -115.0 dBm -> hand over to B
+ 10.80 s  T12  Handover in progress -> Idle                  radio link failure during handover A -> B: source lost before completion (too-late handover)
+ 11.00 s  T1   Idle                 -> Msg1 preamble         connection needed: preamble 1 sent at -104 dBm
+ 11.01 s  T3   Msg1 preamble        -> Msg1 preamble         no Msg2 within 10 ms: preamble 2 at -102 dBm
+   ...    T2, T5, T6 (random access, step 2)
+ 11.02 s  T7   Msg4 contention      -> Connected             own identity UE-1 echoed: contention won, connected to cell B
+```
+
+![Handover](figures/step3_handover.png)
+
+**Reading it:** in case B the policy needed 300 ms to be sure (10.5 → 10.7 s) and the handover needed another 300 ms, but the link to A only survives 400 ms below −110 dBm. The phone lost A at 10.8 s, before the handover finished: a **too-late handover**. It fell to Idle and had to run random access again, leaving it **without service for about 300 ms** (it reached B anyway, but the hard way). A sudden drop like this is exactly where a cautious policy (big margin, long time-to-trigger) is dangerous, while in case A the same caution costs nothing. Step 4 turns this trade-off into the two named policies.

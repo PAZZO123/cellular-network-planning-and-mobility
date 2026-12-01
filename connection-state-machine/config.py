@@ -22,4 +22,13 @@ TA_STEP_US = 0.52                # one LTE timing-advance step = 16 Ts = 0.52 mi
 LIGHT_LOAD_PHONES = 5
 HEAVY_LOAD_PHONES = 40
 
+# --- Connected mode, handover and radio link failure (step 3) ---------------------------
+SAMPLE_MS = 100                  # the phone measures every cell every 100 ms (as in problem 1)
+HANDOVER_TIME_MS = 300           # from the decision to the phone being on the target cell:
+                                 # measurement report, preparation, command, access to target
+RLF_THRESHOLD_DBM = -110.0       # below this the serving link cannot be decoded reliably
+RLF_TIMER_MS = 400               # radio link failure if the serving cell stays below the
+                                 # threshold this long (plays the role of LTE timer T310)
+REESTABLISH_DELAY_MS = 200       # after an RLF: time to pick a cell before random access starts
+
 SEED = 7

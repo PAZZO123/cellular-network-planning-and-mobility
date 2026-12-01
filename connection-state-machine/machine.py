@@ -93,3 +93,80 @@ def random_access(dev, cell, t_ms, rng, other_phones=cfg.LIGHT_LOAD_PHONES, scri
         dev.serving = cell
         dev.go(t_ms, State.CONNECTED, f"own identity {dev.name} echoed: contention won, connected to cell {cell}", cell)
         return dict(success=True, t_ms=t_ms, attempts=attempt, misses=misses, collisions=collisions)
+
+
+def simulate(traces, names, policy, rng, start_cell=0, other_phones=cfg.LIGHT_LOAD_PHONES, dev=None):
+    """Step 3: drive a Device through a whole journey, one measurement sample at a time.
+
+    traces : list of RSRP arrays (one per cell, dBm), all the same length
+    names  : cell names, e.g. ["A", "B", "C"]
+    policy : any object with reset() and decide(serving, readings) (see policies.py)
+
+    Each sample (every SAMPLE_MS), depending on the state:
+      IDLE        once the reselection delay has passed, random access to the strongest cell
+      CONNECTED   radio-link check first (T11), then ask the policy (T9)
+      HANDOVER    radio-link check on the SOURCE cell (T12, too late); else finish after
+                  HANDOVER_TIME_MS on the target (T10)
+    Returns (device, per-sample record): serving cell index per sample (None = no service)
+    and the state name per sample."""
+    dev = dev or Device()
+    n = len(traces[0])
+    ms = cfg.SAMPLE_MS
+    rlf_samples = cfg.RLF_TIMER_MS // ms
+    ho_samples = cfg.HANDOVER_TIME_MS // ms
+    serving_log, state_log = [], []
+    low = 0                     # consecutive samples with the serving cell below the RLF threshold
+    target = ho_end = None
+    busy_until = 0              # sample index until which random access is still running
+    idle_since = None
+
+    # initial attach
+    ra = random_access(dev, names[start_cell], 0.0, rng, other_phones)
+    serving = start_cell
+    busy_until = int(-(-ra["t_ms"] // ms))
+    policy.reset()
+
+    for t in range(n):
+        t_ms = t * ms
+        r = [tr[t] for tr in traces]
+        if dev.state == State.IDLE:
+            if t_ms >= idle_since + cfg.REESTABLISH_DELAY_MS:
+                best = max(range(len(r)), key=lambda c: r[c])
+                ra = random_access(dev, names[best], t_ms, rng, other_phones)
+                if ra["success"]:
+                    serving, low = best, 0
+                    busy_until = int(-(-ra["t_ms"] // ms))
+                    policy.reset()
+                else:
+                    idle_since = ra["t_ms"]
+        elif t < busy_until:
+            pass                                    # random access still finishing
+        elif dev.state == State.CONNECTED:
+            low = low + 1 if r[serving] < cfg.RLF_THRESHOLD_DBM else 0
+            if low >= rlf_samples:
+                dev.go(t_ms, State.IDLE, f"radio link failure: cell {names[serving]} below "
+                                         f"{cfg.RLF_THRESHOLD_DBM:g} dBm for {cfg.RLF_TIMER_MS} ms", names[serving])
+                dev.serving, idle_since, low = None, t_ms, 0
+            else:
+                tgt = policy.decide(serving, r)
+                if tgt is not None:
+                    target, ho_end = tgt, t + ho_samples
+                    dev.go(t_ms, State.HANDOVER, f"{policy.name}: {names[tgt]} {r[tgt]:.1f} dBm vs serving "
+                                                 f"{names[serving]} {r[serving]:.1f} dBm -> hand over to {names[tgt]}",
+                           names[serving])
+        elif dev.state == State.HANDOVER:
+            low = low + 1 if r[serving] < cfg.RLF_THRESHOLD_DBM else 0
+            if low >= rlf_samples:
+                dev.go(t_ms, State.IDLE, f"radio link failure during handover {names[serving]} -> {names[target]}: "
+                                         f"source lost before completion (too-late handover)", names[serving])
+                dev.serving, idle_since, low = None, t_ms, 0
+            elif t >= ho_end:
+                old, serving, low = serving, target, 0
+                dev.serving = names[serving]
+                dev.go(t_ms, State.CONNECTED, f"handover {names[old]} -> {names[serving]} complete "
+                                              f"({r[serving]:.1f} dBm)", names[serving])
+                policy.reset()
+        connected = dev.state in (State.CONNECTED, State.HANDOVER) and t >= busy_until
+        serving_log.append(serving if connected else None)
+        state_log.append(dev.state.name if t >= busy_until or dev.state == State.IDLE else "RANDOM_ACCESS")
+    return dev, {"serving": serving_log, "state": state_log}
