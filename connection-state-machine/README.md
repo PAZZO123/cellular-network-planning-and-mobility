@@ -12,7 +12,7 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 | Step | Script | What it does | Status |
 |---|---|---|---|
 | 1 | `step1_state_diagram.py` (+ `fsm.py`) | States, allowed transitions and triggers, as a table and a diagram (including the RLF path) | done |
-| 2 | (next) | Idle → Random Access (4 RACH steps) → Connected | to do |
+| 2 | `step2_random_access.py` (+ `config.py`, `machine.py`) | Idle → Random Access (4 RACH steps) → Connected | done |
 | 3 | (next) | Connected → Handover → Connected, driven by a policy | to do |
 | 4 | (next) | Naive and hysteresis + TTT policies as interchangeable functions | to do |
 | 5 | (next) | Scripted three-cell scenario A → B → C (signal series) | to do |
@@ -51,3 +51,45 @@ The machine is written as **data** in [`fsm.py`](fsm.py): an `Enum` of states an
 4. **Msg4, contention resolution:** the base station echoes the identity it decoded. The phone whose identity comes back has won; a phone that collided sees someone else's and starts again (T8).
 
 **Failure paths (red):** T4 when random access gives up; T11 and T12 when the link is lost. T12 is the **too-late handover**: the serving signal dies before the handover to the new cell finishes, so the phone drops to Idle and must do random access all over again (T1).
+
+## Step 2 result: random access, Idle → Connected
+
+[`machine.py`](machine.py) holds a `Device` that moves only along the table of step 1 and logs every move (time, transition id, cell, trigger). `random_access()` runs the four RACH steps with LTE-style timing from [`config.py`](config.py): Msg2 3 ms after the preamble, Msg3 6 ms later, Msg4 5 ms after that. Two things can go wrong:
+
+| Problem | Model | What the phone does |
+|---|---|---|
+| **Preamble not heard** (weak signal, fading) | 30% miss chance on the first try; every retry is 2 dB louder (power ramping), so 70% → 81% → 88% … | waits the 10 ms response window, retries louder (T3) |
+| **Collision** (another phone chose the same preamble) | 1 − (63/64)^k with k other phones in the same slot | sees another identity in Msg4, backs off 0–20 ms, retries (T8) |
+| Too many attempts | limit of 10 preambles | gives up: random-access failure (T4) |
+
+The timing advance is computed from the distance: at 1 km the signal's round trip is 6.67 µs = **13 LTE timing-advance steps**, so the phone transmits 6.67 µs early and its uplink lands inside its time slot.
+
+**A. Clean attach:** connected in **14 ms** (T1 → T2 → T5 → T6 → T7).
+
+**B. Scripted attach with both problems** (the log the simulator writes):
+
+```
+   0.0 ms  T1  Idle               -> Msg1 preamble   connection needed: preamble 1 sent at -104 dBm
+  10.0 ms  T3  Msg1 preamble      -> Msg1 preamble   no Msg2 within 10 ms: preamble 2 at -102 dBm
+  13.0 ms  T2  Msg1 preamble      -> Msg2 response   Msg2 received: timing advance 13 steps (6.67 us round trip), uplink grant
+  19.0 ms  T5  Msg2 response      -> Msg3 request    Msg3 sent: connection request with identity UE-1
+  24.0 ms  T6  Msg3 request       -> Msg4 contention Msg4 received: contention resolution
+  36.5 ms  T8  Msg4 contention    -> Msg1 preamble   another phone's identity echoed (collision): backoff 13 ms, preamble 3
+  39.5 ms  T2  Msg1 preamble      -> Msg2 response   Msg2 received: timing advance 13 steps ...
+  45.5 ms  T5  Msg2 response      -> Msg3 request    Msg3 sent: connection request with identity UE-1
+  50.5 ms  T6  Msg3 request       -> Msg4 contention Msg4 received: contention resolution
+  50.5 ms  T7  Msg4 contention    -> Connected       own identity UE-1 echoed: contention won, connected to cell A
+```
+
+Connected after **51 ms and 3 attempts** (1 missed preamble, 1 collision).
+
+**C. 10,000 attaches at each load:**
+
+| Load | Collision chance | Success | Mean attempts | Mean delay | 95th percentile | Worst |
+|---|---|---|---|---|---|---|
+| Light (5 other phones) | 7.6% | 100.00% | 1.47 | 19.8 ms | 42 ms | 96 ms |
+| Heavy (40 other phones) | 46.7% | 99.85% | 2.36 | 39.6 ms | 106 ms | 247 ms |
+
+![Random access](figures/step2_random_access.png)
+
+**Reading it:** the clean four steps take 14 ms. Missed preambles add 10-ms waits, and power ramping makes each retry more likely to be heard. Collisions are a **load** problem: with 64 preambles, 40 other phones give a 47% chance of a clash, doubling the average attach time, and 15 attaches in 10,000 fail outright. This is the same Idle → Connected path a phone must repeat after every radio link failure, which is why a too-late handover (T12) is costly.
