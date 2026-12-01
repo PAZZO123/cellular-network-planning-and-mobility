@@ -36,4 +36,20 @@ REESTABLISH_DELAY_MS = 200       # after an RLF: time to pick a cell before rand
 HYSTERESIS_DB = 3.0
 TTT_SAMPLES = 5                  # 5 x 100 ms = 500 ms
 
+# --- Scripted three-cell scenario (step 5) ----------------------------------------------
+# A straight road passes three base stations; the phone is in a car.
+CELL_NAMES = ["A", "B", "C"]
+CELL_X_KM = [0.0, 1.5, 3.0]      # base stations along the road, 1.5 km apart
+CELL_Y_KM = 0.1                  # each mast stands 100 m from the road
+ROUTE_KM = (0.0, 3.0)            # from next to A to next to C
+SPEED_M_S = 10.0                 # 36 km/h city driving -> 300 s, 3,000 samples
+RSRP_AT_100M_DBM = -70.0         # received power 100 m from a mast
+PATH_LOSS_EXP = 3.5              # urban path-loss exponent for this route
+SHADOW_SIGMA_DB = 4.0            # slow shadowing (buildings), log-normal, per cell
+SHADOW_DECORR_M = 50.0           # shadowing changes over about 50 m (Gudmundson model)
+FADING_SIGMA_DB = 2.0            # fast fading / measurement noise at every sample
+CORNER_KM = 2.12                 # the road turns behind a building here...
+CORNER_LOSS_DB = 18.0            # ...which blocks cell B from then on (a sudden drop)
+SCENARIO_SEED = 11
+
 SEED = 7

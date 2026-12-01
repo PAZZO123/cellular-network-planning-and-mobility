@@ -15,7 +15,7 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 | 2 | `step2_random_access.py` (+ `config.py`, `machine.py`) | Idle → Random Access (4 RACH steps) → Connected | done |
 | 3 | `step3_handover.py` (+ `policies.py`, `machine.simulate`) | Connected → Handover → Connected, driven by a policy; radio link failure | done |
 | 4 | `step4_policies.py` (+ `policies.py`) | Naive and hysteresis + TTT policies as interchangeable objects, checked against problem 1 | done |
-| 5 | (next) | Scripted three-cell scenario A → B → C (signal series) | to do |
+| 5 | `step5_scenario.py` (+ `scenario.py`) | Scripted three-cell scenario A → B → C (signal series saved as CSV) | done |
 | 6 | (next) | Run under each policy, time-stamped transition log | to do |
 | 7 | (next) | Count handovers, radio link failures and ping-pongs per policy | to do |
 | 8 | (next) | Short report (250–400 words) comparing the policies | to do |
@@ -156,3 +156,27 @@ target = policy.decide(serving, readings)   # cell index, or None to stay
 ![Policies](figures/step4_policies.png)
 
 **Reading it:** on the same noisy traces, the naive policy flips between A and B 27 times while the two signals are close (12.9 s to 18.8 s), and 25 of those are ping-pongs straight back to the cell just left. Hysteresis + TTT waits until B is clearly and steadily better and hands over **once**. This is the decision logic only (instant handovers, as in problem 1). From step 6 the same two objects run inside the state machine, where every handover takes 300 ms and a late one can end in a radio link failure, so the cost of waiting can be measured too.
+
+## Step 5 result: the three-cell scenario A → B → C
+
+A car drives 3 km at 36 km/h (300 s, 3,001 samples) along a road past three masts 1.5 km apart, each 100 m from the road. [`scenario.py`](scenario.py) builds each cell's signal from four parts, all set in [`config.py`](config.py):
+
+| Part | Model | Value |
+|---|---|---|
+| Path loss | RSRP = −70 dBm at 100 m, falling 10·n·log₁₀(d) | n = 3.5 (urban) |
+| Shadowing (buildings) | log-normal, correlated along the road (Gudmundson model) | σ = 4 dB, changes over ~50 m |
+| Fast fading / measurement noise | independent at every sample | σ = 2 dB |
+| **Street corner** | at 2.12 km the road turns behind a building that blocks cell B | −18 dB, sudden |
+
+The full series is saved as [`figures/step5_signals.csv`](figures/step5_signals.csv) (time, position, RSRP of A, B and C, strongest cell).
+
+![Scenario](figures/step5_scenario.png)
+
+**Two decision points are built in:**
+
+| Boundary | Zone | Times the strongest cell flips | Time A/B or B/C within 3 dB | What it tests |
+|---|---|---|---|---|
+| **A → B** | 0.45–1.05 km | **57** | 13.6 s | **ping-pong**: a long, noisy overlap |
+| **B → C** | 1.95–2.55 km | 3 | 0.8 s | **too-late handover**: at the corner B falls from −99.7 to −118.4 dBm in one sample (C is −104.6 dBm) |
+
+**Coverage check:** each cell alone is below −110 dBm on 33–51% of the route, but the strongest cell never is (0 samples). So a phone that always sits on the right cell never needs to lose its link. Any radio link failure in step 6 is therefore caused by the **handover policy**, not by a coverage hole.
