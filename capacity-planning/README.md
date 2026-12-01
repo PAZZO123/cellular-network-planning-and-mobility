@@ -10,7 +10,7 @@
 | 4 | `step4_q_vs_capacity.py` | Q and S/I for each N, beside capacity | done |
 | 5 | `step5_cell_splitting.py` | Cell splitting: smaller R, same area | done |
 | 6 | `step6_sectoring.py` | Sectoring discussion and numbers (with Erlang B trunking check) | done |
-| 7 | (next) | Summary table and comparison charts | to do |
+| 7 | `step7_summary.py` | Summary table, comparison charts and CSVs of every plan | done |
 | 8 | (next) | Written analysis (300–500 words): dense urban vs rural | to do |
 
 ## Steps 1–3 result
@@ -120,3 +120,36 @@ Replace each cell's single omni antenna with **3 directional antennas (120°)** 
 * **Other costs:** 3 or 6 antennas and radios per site, and handovers between sectors of the same cell (intra-cell handover, see problem 1).
 * **This matches the frequency-reuse project's lab 6**, where N = 4 with 3 sectors reached 18.6 dB.
 * Sectoring and splitting are independent, so they can be combined (step 7 summarises both).
+
+## Step 7 result: summary
+
+Every combination of the three levers (4 values of N × 3 antenna options × 3 cell radii = 36 plans) is in [`figures/step7_all_plans.csv`](figures/step7_all_plans.csv). For each cell size and antenna option, the best plan that still meets 18 dB is in [`figures/step7_key_plans.csv`](figures/step7_key_plans.csv):
+
+| Plan | N | S/I | Sites | Simultaneous calls | Gain | Traffic at 2% blocking | Gain | Calls per km² |
+|---|---|---|---|---|---|---|---|---|
+| **Baseline:** omni, R = 1 km | 7 | 18.7 dB | 281 | 16,017 | 1.00× | 13,155 E | 1.00× | 21.9 |
+| Sectoring only: 120°, R = 1 km | 4 | 18.6 dB | 281 | 27,819 | 1.74× | 20,759 E | 1.58× | 38.1 |
+| Sectoring only: 60°, R = 1 km | 3 | 19.1 dB | 281 | 37,092 | 2.32× | 25,115 E | 1.91× | 50.8 |
+| Splitting only: omni, R = 0.5 km | 7 | 18.7 dB | 1,124 | 64,068 | 4.00× | 52,621 E | 4.00× | 87.8 |
+| Splitting only: omni, R = 0.25 km | 7 | 18.7 dB | 4,496 | 256,272 | 16.00× | 210,485 E | 16.00× | 351.1 |
+| Both: 120°, R = 0.5 km | 4 | 18.6 dB | 1,124 | 111,276 | 6.95× | 83,038 E | 6.31× | 152.4 |
+| Both: 60°, R = 0.5 km | 3 | 19.1 dB | 1,124 | 148,368 | 9.26× | 100,458 E | 7.64× | 203.2 |
+| Both: 120°, R = 0.25 km | 4 | 18.6 dB | 4,496 | 445,104 | 27.79× | 332,151 E | 25.25× | 609.7 |
+| **Both: 60°, R = 0.25 km** | 3 | 19.1 dB | 4,496 | **593,472** | **37.05×** | 401,832 E | **30.55×** | 813.0 |
+
+![Summary](figures/step7_summary.png)
+
+**What the three charts say:**
+
+* **(a) Capacity vs N.** Smaller N gives more capacity, but with omni cells only N = 7 meets 18 dB.
+* **(b) Capacity vs Q.** Capacity falls as Q grows while S/I rises. Each antenna option lifts the S/I line, so it crosses 18 dB at a smaller Q (smaller N).
+* **(c) Both levers.** The gains multiply. Splitting sets the number of cells (×4 per halving of R), sectoring sets how many channels each cell may use (×1.7 or ×2.3). Together they reach **37× the baseline** while every plan still meets 18 dB.
+
+**The levers compared:**
+
+| Lever | Capacity gain | Effect on S/I | Main cost |
+|---|---|---|---|
+| Smaller N alone | up to 7× | **breaks 18 dB** | not usable on its own |
+| Sectoring | 1.7× to 2.3× (1.6× to 1.9× in traffic) | raises it | more antennas; trunking loss; intra-cell handovers |
+| Cell splitting | 4× per halving of R | unchanged | many more sites, backhaul, handovers |
+| Both | multiplies | meets 18 dB | both costs |
