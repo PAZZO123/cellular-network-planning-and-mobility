@@ -14,7 +14,7 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 | 1 | `step1_state_diagram.py` (+ `fsm.py`) | States, allowed transitions and triggers, as a table and a diagram (including the RLF path) | done |
 | 2 | `step2_random_access.py` (+ `config.py`, `machine.py`) | Idle → Random Access (4 RACH steps) → Connected | done |
 | 3 | `step3_handover.py` (+ `policies.py`, `machine.simulate`) | Connected → Handover → Connected, driven by a policy; radio link failure | done |
-| 4 | (next) | Naive and hysteresis + TTT policies as interchangeable functions | to do |
+| 4 | `step4_policies.py` (+ `policies.py`) | Naive and hysteresis + TTT policies as interchangeable objects, checked against problem 1 | done |
 | 5 | (next) | Scripted three-cell scenario A → B → C (signal series) | to do |
 | 6 | (next) | Run under each policy, time-stamped transition log | to do |
 | 7 | (next) | Count handovers, radio link failures and ping-pongs per policy | to do |
@@ -131,3 +131,28 @@ A timely handover with no loss of service.
 ![Handover](figures/step3_handover.png)
 
 **Reading it:** in case B the policy needed 300 ms to be sure (10.5 → 10.7 s) and the handover needed another 300 ms, but the link to A only survives 400 ms below −110 dBm. The phone lost A at 10.8 s, before the handover finished: a **too-late handover**. It fell to Idle and had to run random access again, leaving it **without service for about 300 ms** (it reached B anyway, but the hard way). A sudden drop like this is exactly where a cautious policy (big margin, long time-to-trigger) is dangerous, while in case A the same caution costs nothing. Step 4 turns this trade-off into the two named policies.
+
+## Step 4 result: the two policies
+
+Both policies are built from the same class in [`policies.py`](policies.py), so they have the same input and output and the simulator can swap them with one argument:
+
+| Policy | Hands over when… | Settings |
+|---|---|---|
+| `naive()` | any neighbour is stronger than the serving cell, at this sample | margin 0 dB, 1 sample |
+| `hysteresis_ttt()` | a neighbour beats the serving cell by **more than 3 dB** for **500 ms** in a row (the timer restarts if the condition breaks or the best neighbour changes) | 3 dB, 5 samples: the values chosen in problem 1 |
+
+```python
+policy = naive()            # or: policy = hysteresis_ttt()
+target = policy.decide(serving, readings)   # cell index, or None to stay
+```
+
+**Checked against the practical session's own code** (problem 1's `handover.py`, imported directly):
+
+| Check | Naive | Hysteresis + TTT |
+|---|---|---|
+| Problem 1's two-cell traces: handover samples and serving cell at every sample | **identical** (27 handovers, 25 ping-pongs) | **identical** (1 handover at 17.4 s, 0 ping-pongs) |
+| 200 random three-cell journeys vs `run_rule_multi` | identical in **200 / 200** | identical in **200 / 200** |
+
+![Policies](figures/step4_policies.png)
+
+**Reading it:** on the same noisy traces, the naive policy flips between A and B 27 times while the two signals are close (12.9 s to 18.8 s), and 25 of those are ping-pongs straight back to the cell just left. Hysteresis + TTT waits until B is clearly and steadily better and hands over **once**. This is the decision logic only (instant handovers, as in problem 1). From step 6 the same two objects run inside the state machine, where every handover takes 300 ms and a late one can end in a radio link failure, so the cost of waiting can be measured too.

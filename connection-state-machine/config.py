@@ -31,4 +31,9 @@ RLF_TIMER_MS = 400               # radio link failure if the serving cell stays 
                                  # threshold this long (plays the role of LTE timer T310)
 REESTABLISH_DELAY_MS = 200       # after an RLF: time to pick a cell before random access starts
 
+# --- Handover policies (step 4) ---------------------------------------------------------
+# Hysteresis + time-to-trigger values chosen in problem 1 (frequency-reuse-and-handover, step 12).
+HYSTERESIS_DB = 3.0
+TTT_SAMPLES = 5                  # 5 x 100 ms = 500 ms
+
 SEED = 7

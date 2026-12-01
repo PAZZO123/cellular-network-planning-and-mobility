@@ -34,3 +34,24 @@ class MarginTTT:
         else:
             self.reset()
         return None
+
+
+# --- Step 4: the two policies of the practical session (problem 1, steps 9 and 12) ---------
+# Same class, same input/output shape; only the two numbers differ, so they are
+# interchangeable in the simulator.
+
+def naive():
+    """Hand over the moment any neighbour is stronger than the serving cell (no margin, no timer)."""
+    return MarginTTT(0.0, 1, name="naive")
+
+
+def hysteresis_ttt(hysteresis_db=None, ttt_samples=None):
+    """Hand over only when a neighbour beats the serving cell by more than the hysteresis margin
+    for the whole time-to-trigger. Defaults: the values chosen in problem 1 (3 dB, 5 samples = 500 ms)."""
+    import config as cfg
+    h = cfg.HYSTERESIS_DB if hysteresis_db is None else hysteresis_db
+    t = cfg.TTT_SAMPLES if ttt_samples is None else ttt_samples
+    return MarginTTT(h, t, name=f"hysteresis {h:g} dB + TTT {t * cfg.SAMPLE_MS} ms")
+
+
+POLICIES = {"naive": naive, "hysteresis + TTT": hysteresis_ttt}
