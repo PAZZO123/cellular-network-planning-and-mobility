@@ -1,0 +1,19 @@
+t_s,x_km,transition,from,to,cell,trigger
+0.000,0.000,T1,Idle,RA: Msg1 preamble,A,connection needed: preamble 1 sent at -104 dBm
+0.003,0.000,T2,RA: Msg1 preamble,RA: Msg2 response (TA),A,"Msg2 received: timing advance 13 steps (6.67 us round trip), uplink grant"
+0.009,0.000,T5,RA: Msg2 response (TA),RA: Msg3 connection request,A,Msg3 sent: connection request with identity UE-1
+0.014,0.000,T6,RA: Msg3 connection request,RA: Msg4 contention resolution,A,Msg4 received: contention resolution
+0.014,0.000,T7,RA: Msg4 contention resolution,Connected,A,"own identity UE-1 echoed: contention won, connected to cell A"
+63.800,0.638,T9,Connected,Handover in progress,A,hysteresis 3 dB + TTT 500 ms: B -94.8 dBm vs serving A -100.2 dBm -> hand over to B
+64.100,0.641,T10,Handover in progress,Connected,B,handover A -> B complete (-96.8 dBm)
+65.400,0.654,T9,Connected,Handover in progress,B,hysteresis 3 dB + TTT 500 ms: A -93.6 dBm vs serving B -102.3 dBm -> hand over to A
+65.700,0.657,T10,Handover in progress,Connected,A,handover B -> A complete (-98.9 dBm)
+78.400,0.784,T9,Connected,Handover in progress,A,hysteresis 3 dB + TTT 500 ms: B -97.8 dBm vs serving A -105.3 dBm -> hand over to B
+78.700,0.787,T10,Handover in progress,Connected,B,handover A -> B complete (-97.7 dBm)
+212.300,2.123,T11,Connected,Idle,B,radio link failure: cell B below -110 dBm for 400 ms
+212.500,2.125,T1,Idle,RA: Msg1 preamble,C,connection needed: preamble 1 sent at -104 dBm
+212.510,2.125,T3,RA: Msg1 preamble,RA: Msg1 preamble,C,no Msg2 within 10 ms: preamble 2 at -102 dBm
+212.513,2.125,T2,RA: Msg1 preamble,RA: Msg2 response (TA),C,"Msg2 received: timing advance 13 steps (6.67 us round trip), uplink grant"
+212.519,2.125,T5,RA: Msg2 response (TA),RA: Msg3 connection request,C,Msg3 sent: connection request with identity UE-1
+212.524,2.125,T6,RA: Msg3 connection request,RA: Msg4 contention resolution,C,Msg4 received: contention resolution
+212.524,2.125,T7,RA: Msg4 contention resolution,Connected,C,"own identity UE-1 echoed: contention won, connected to cell C"

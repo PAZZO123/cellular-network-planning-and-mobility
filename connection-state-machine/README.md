@@ -16,7 +16,7 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 | 3 | `step3_handover.py` (+ `policies.py`, `machine.simulate`) | Connected → Handover → Connected, driven by a policy; radio link failure | done |
 | 4 | `step4_policies.py` (+ `policies.py`) | Naive and hysteresis + TTT policies as interchangeable objects, checked against problem 1 | done |
 | 5 | `step5_scenario.py` (+ `scenario.py`) | Scripted three-cell scenario A → B → C (signal series saved as CSV) | done |
-| 6 | (next) | Run under each policy, time-stamped transition log | to do |
+| 6 | `step6_run_policies.py` | Run under each policy, time-stamped transition logs in `logs/` | done |
 | 7 | (next) | Count handovers, radio link failures and ping-pongs per policy | to do |
 | 8 | (next) | Short report (250–400 words) comparing the policies | to do |
 
@@ -180,3 +180,52 @@ The full series is saved as [`figures/step5_signals.csv`](figures/step5_signals.
 | **B → C** | 1.95–2.55 km | 3 | 0.8 s | **too-late handover**: at the corner B falls from −99.7 to −118.4 dBm in one sample (C is −104.6 dBm) |
 
 **Coverage check:** each cell alone is below −110 dBm on 33–51% of the route, but the strongest cell never is (0 samples). So a phone that always sits on the right cell never needs to lose its link. Any radio link failure in step 6 is therefore caused by the **handover policy**, not by a coverage hole.
+
+## Step 6 result: the journey under each policy
+
+The full state machine (random access, handover taking 300 ms, radio-link-failure check) is driven through the step 5 journey twice. Everything is the same except the policy, including the random seed for random access. Every state change is written to a CSV log with time, position, transition id, cell and trigger:
+
+* [`logs/naive.csv`](logs/naive.csv): 73 transitions
+* [`logs/hysteresis_TTT.csv`](logs/hysteresis_TTT.csv): 18 transitions
+
+| Transition | Naive | Hysteresis 3 dB + TTT 500 ms |
+|---|---|---|
+| T1–T7 random access (attach, and reconnect after RLF) | 1 attach | 2 attaches (one is the reconnection) |
+| T9 / T10 handover start / done | **34 / 34** | **3 / 3** |
+| T11 / T12 radio link failure | 0 | **1** (T11 at the corner) |
+
+**Log excerpt, naive** (the A–B overlap, then the corner):
+
+```
+  44.60 s  T9   Connected            -> Handover in progress  naive: B -95.0 dBm vs serving A -96.0 dBm -> hand over to B
+  44.90 s  T10  Handover in progress -> Connected             handover A -> B complete (-100.1 dBm)
+  45.00 s  T9   Connected            -> Handover in progress  naive: A -94.5 dBm vs serving B -97.1 dBm -> hand over to A
+  45.30 s  T10  Handover in progress -> Connected             handover B -> A complete (-95.0 dBm)
+   ... 30 more handovers between A and B until about 114 s ...
+ 211.70 s  T9   Connected            -> Handover in progress  naive: C -99.7 dBm vs serving B -100.8 dBm -> hand over to C
+ 212.00 s  T10  Handover in progress -> Connected             handover B -> C complete (-104.6 dBm)
+```
+
+**Log excerpt, hysteresis + TTT:**
+
+```
+  63.80 s  T9   Connected            -> Handover in progress  hysteresis 3 dB + TTT 500 ms: B -94.8 dBm vs serving A -100.2 dBm -> hand over to B
+  64.10 s  T10  Handover in progress -> Connected             handover A -> B complete (-96.8 dBm)
+  65.40 s  T9   Connected            -> Handover in progress  hysteresis 3 dB + TTT 500 ms: A -93.6 dBm vs serving B -102.3 dBm -> hand over to A
+  65.70 s  T10  Handover in progress -> Connected             handover B -> A complete (-98.9 dBm)
+  78.40 s  T9   Connected            -> Handover in progress  hysteresis 3 dB + TTT 500 ms: B -97.8 dBm vs serving A -105.3 dBm -> hand over to B
+  78.70 s  T10  Handover in progress -> Connected             handover A -> B complete (-97.7 dBm)
+ 212.30 s  T11  Connected            -> Idle                  radio link failure: cell B below -110 dBm for 400 ms
+ 212.50 s  T1   Idle                 -> Msg1 preamble         connection needed: preamble 1 sent at -104 dBm
+ 212.51 s  T3   Msg1 preamble        -> Msg1 preamble         no Msg2 within 10 ms: preamble 2 at -102 dBm
+   ...    T2, T5, T6 (random access)
+ 212.52 s  T7   Msg4 contention      -> Connected             own identity UE-1 echoed: contention won, connected to cell C
+```
+
+![Runs](figures/step6_runs.png)
+
+**Reading it:**
+
+* **A–B overlap:** naive hands over 32 times while the two signals are close (44–114 s): each one costs signalling and a short interruption. Hysteresis + TTT hands over 3 times. One of those is still a quick return (B at 63.8 s, back to A at 65.4 s), because a 4 dB shadowing swing can beat a 3 dB margin for 500 ms.
+* **Corner (212 s):** B falls 18 dB at once. Hysteresis + TTT needs C to stay 3 dB better for 500 ms, but the link to B only survives 400 ms below −110 dBm. It fails at 212.3 s **before the timer even expires** (T11), and the phone has to run random access again to reach C: a **too-late handover**. Naive had already moved to C at 211.7 s, because C had just edged ahead of B; there is no time to wait when a policy never waits.
+* This is one drive with one set of random values. Step 7 counts handovers, RLFs and ping-pongs from these logs, and repeats the drive many times so the comparison does not depend on luck.

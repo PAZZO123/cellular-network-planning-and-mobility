@@ -1,0 +1,74 @@
+t_s,x_km,transition,from,to,cell,trigger
+0.000,0.000,T1,Idle,RA: Msg1 preamble,A,connection needed: preamble 1 sent at -104 dBm
+0.003,0.000,T2,RA: Msg1 preamble,RA: Msg2 response (TA),A,"Msg2 received: timing advance 13 steps (6.67 us round trip), uplink grant"
+0.009,0.000,T5,RA: Msg2 response (TA),RA: Msg3 connection request,A,Msg3 sent: connection request with identity UE-1
+0.014,0.000,T6,RA: Msg3 connection request,RA: Msg4 contention resolution,A,Msg4 received: contention resolution
+0.014,0.000,T7,RA: Msg4 contention resolution,Connected,A,"own identity UE-1 echoed: contention won, connected to cell A"
+44.600,0.446,T9,Connected,Handover in progress,A,naive: B -95.0 dBm vs serving A -96.0 dBm -> hand over to B
+44.900,0.449,T10,Handover in progress,Connected,B,handover A -> B complete (-100.1 dBm)
+45.000,0.450,T9,Connected,Handover in progress,B,naive: A -94.5 dBm vs serving B -97.1 dBm -> hand over to A
+45.300,0.453,T10,Handover in progress,Connected,A,handover B -> A complete (-95.0 dBm)
+56.600,0.566,T9,Connected,Handover in progress,A,naive: B -99.0 dBm vs serving A -99.7 dBm -> hand over to B
+56.900,0.569,T10,Handover in progress,Connected,B,handover A -> B complete (-95.2 dBm)
+57.100,0.571,T9,Connected,Handover in progress,B,naive: A -97.9 dBm vs serving B -99.5 dBm -> hand over to A
+57.400,0.574,T10,Handover in progress,Connected,A,handover B -> A complete (-97.6 dBm)
+57.500,0.575,T9,Connected,Handover in progress,A,naive: B -93.5 dBm vs serving A -100.3 dBm -> hand over to B
+57.800,0.578,T10,Handover in progress,Connected,B,handover A -> B complete (-99.7 dBm)
+58.000,0.580,T9,Connected,Handover in progress,B,naive: A -99.0 dBm vs serving B -103.7 dBm -> hand over to A
+58.300,0.583,T10,Handover in progress,Connected,A,handover B -> A complete (-101.7 dBm)
+59.000,0.590,T9,Connected,Handover in progress,A,naive: B -99.1 dBm vs serving A -101.7 dBm -> hand over to B
+59.300,0.593,T10,Handover in progress,Connected,B,handover A -> B complete (-98.2 dBm)
+59.400,0.594,T9,Connected,Handover in progress,B,naive: A -97.8 dBm vs serving B -98.9 dBm -> hand over to A
+59.700,0.597,T10,Handover in progress,Connected,A,handover B -> A complete (-100.3 dBm)
+59.800,0.598,T9,Connected,Handover in progress,A,naive: B -101.7 dBm vs serving A -102.7 dBm -> hand over to B
+60.100,0.601,T10,Handover in progress,Connected,B,handover A -> B complete (-96.5 dBm)
+60.300,0.603,T9,Connected,Handover in progress,B,naive: A -96.4 dBm vs serving B -97.2 dBm -> hand over to A
+60.600,0.606,T10,Handover in progress,Connected,A,handover B -> A complete (-97.3 dBm)
+62.800,0.628,T9,Connected,Handover in progress,A,naive: B -96.2 dBm vs serving A -100.4 dBm -> hand over to B
+63.100,0.631,T10,Handover in progress,Connected,B,handover A -> B complete (-96.3 dBm)
+64.300,0.643,T9,Connected,Handover in progress,B,naive: A -95.7 dBm vs serving B -97.5 dBm -> hand over to A
+64.600,0.646,T10,Handover in progress,Connected,A,handover B -> A complete (-96.1 dBm)
+64.800,0.648,T9,Connected,Handover in progress,A,naive: B -99.7 dBm vs serving A -100.4 dBm -> hand over to B
+65.100,0.651,T10,Handover in progress,Connected,B,handover A -> B complete (-102.7 dBm)
+65.200,0.652,T9,Connected,Handover in progress,B,naive: A -92.8 dBm vs serving B -102.9 dBm -> hand over to A
+65.500,0.655,T10,Handover in progress,Connected,A,handover B -> A complete (-97.6 dBm)
+65.700,0.657,T9,Connected,Handover in progress,A,naive: B -97.4 dBm vs serving A -98.9 dBm -> hand over to B
+66.000,0.660,T10,Handover in progress,Connected,B,handover A -> B complete (-99.5 dBm)
+66.200,0.662,T9,Connected,Handover in progress,B,naive: A -97.7 dBm vs serving B -101.3 dBm -> hand over to A
+66.500,0.665,T10,Handover in progress,Connected,A,handover B -> A complete (-98.9 dBm)
+66.800,0.668,T9,Connected,Handover in progress,A,naive: B -102.0 dBm vs serving A -102.7 dBm -> hand over to B
+67.100,0.671,T10,Handover in progress,Connected,B,handover A -> B complete (-103.5 dBm)
+67.200,0.672,T9,Connected,Handover in progress,B,naive: A -103.5 dBm vs serving B -106.9 dBm -> hand over to A
+67.500,0.675,T10,Handover in progress,Connected,A,handover B -> A complete (-99.3 dBm)
+67.900,0.679,T9,Connected,Handover in progress,A,naive: B -104.2 dBm vs serving A -104.8 dBm -> hand over to B
+68.200,0.682,T10,Handover in progress,Connected,B,handover A -> B complete (-101.4 dBm)
+68.300,0.683,T9,Connected,Handover in progress,B,naive: A -99.1 dBm vs serving B -102.2 dBm -> hand over to A
+68.600,0.686,T10,Handover in progress,Connected,A,handover B -> A complete (-101.3 dBm)
+76.000,0.760,T9,Connected,Handover in progress,A,naive: B -101.4 dBm vs serving A -105.3 dBm -> hand over to B
+76.300,0.763,T10,Handover in progress,Connected,B,handover A -> B complete (-100.9 dBm)
+76.500,0.765,T9,Connected,Handover in progress,B,naive: A -99.6 dBm vs serving B -104.6 dBm -> hand over to A
+76.800,0.768,T10,Handover in progress,Connected,A,handover B -> A complete (-101.9 dBm)
+77.100,0.771,T9,Connected,Handover in progress,A,naive: B -101.2 dBm vs serving A -102.8 dBm -> hand over to B
+77.400,0.774,T10,Handover in progress,Connected,B,handover A -> B complete (-100.9 dBm)
+84.700,0.847,T9,Connected,Handover in progress,B,naive: A -95.8 dBm vs serving B -99.1 dBm -> hand over to A
+85.000,0.850,T10,Handover in progress,Connected,A,handover B -> A complete (-97.2 dBm)
+85.100,0.851,T9,Connected,Handover in progress,A,naive: B -96.2 dBm vs serving A -96.8 dBm -> hand over to B
+85.400,0.854,T10,Handover in progress,Connected,B,handover A -> B complete (-97.1 dBm)
+89.800,0.898,T9,Connected,Handover in progress,B,naive: A -95.3 dBm vs serving B -99.3 dBm -> hand over to A
+90.100,0.901,T10,Handover in progress,Connected,A,handover B -> A complete (-97.2 dBm)
+90.500,0.905,T9,Connected,Handover in progress,A,naive: B -94.0 dBm vs serving A -97.7 dBm -> hand over to B
+90.800,0.908,T10,Handover in progress,Connected,B,handover A -> B complete (-98.5 dBm)
+90.900,0.909,T9,Connected,Handover in progress,B,naive: A -93.5 dBm vs serving B -94.3 dBm -> hand over to A
+91.200,0.912,T10,Handover in progress,Connected,A,handover B -> A complete (-94.1 dBm)
+91.500,0.915,T9,Connected,Handover in progress,A,naive: B -96.6 dBm vs serving A -99.6 dBm -> hand over to B
+91.800,0.918,T10,Handover in progress,Connected,B,handover A -> B complete (-102.2 dBm)
+95.800,0.958,T9,Connected,Handover in progress,B,naive: A -97.0 dBm vs serving B -97.8 dBm -> hand over to A
+96.100,0.961,T10,Handover in progress,Connected,A,handover B -> A complete (-97.8 dBm)
+96.200,0.962,T9,Connected,Handover in progress,A,naive: B -94.6 dBm vs serving A -98.7 dBm -> hand over to B
+96.500,0.965,T10,Handover in progress,Connected,B,handover A -> B complete (-93.3 dBm)
+114.000,1.140,T9,Connected,Handover in progress,B,naive: A -97.1 dBm vs serving B -98.3 dBm -> hand over to A
+114.300,1.143,T10,Handover in progress,Connected,A,handover B -> A complete (-101.5 dBm)
+114.400,1.144,T9,Connected,Handover in progress,A,naive: B -90.2 dBm vs serving A -105.2 dBm -> hand over to B
+114.700,1.147,T10,Handover in progress,Connected,B,handover A -> B complete (-93.4 dBm)
+211.700,2.117,T9,Connected,Handover in progress,B,naive: C -99.7 dBm vs serving B -100.8 dBm -> hand over to C
+212.000,2.120,T10,Handover in progress,Connected,C,handover B -> C complete (-104.6 dBm)
