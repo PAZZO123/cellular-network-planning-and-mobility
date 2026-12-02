@@ -9,6 +9,8 @@
 
 The same three-cell journey is run under two handover policies (naive vs hysteresis plus time-to-trigger). For each, we count handovers, radio link failures and ping-pong events.
 
+**Status: complete.** Steps 1–8 below; the report is in [REPORT.md](REPORT.md).
+
 | Step | Script | What it does | Status |
 |---|---|---|---|
 | 1 | `step1_state_diagram.py` (+ `fsm.py`) | States, allowed transitions and triggers, as a table and a diagram (including the RLF path) | done |
@@ -18,7 +20,7 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 | 5 | `step5_scenario.py` (+ `scenario.py`) | Scripted three-cell scenario A → B → C (signal series saved as CSV) | done |
 | 6 | `step6_run_policies.py` | Run under each policy, time-stamped transition logs in `logs/` | done |
 | 7 | `step7_counts.py` (+ `analysis.py`) | Count handovers, radio link failures and ping-pongs per policy, from the logs and over 200 drives | done |
-| 8 | (next) | Short report (250–400 words) comparing the policies | to do |
+| 8 | [`REPORT.md`](REPORT.md) | Short report (250–400 words) comparing the policies, with state diagram, log excerpt and counts | done |
 
 ## Step 1 result: the state machine
 
@@ -267,4 +269,8 @@ The table is also saved as [`figures/step7_counts.csv`](figures/step7_counts.csv
 * **Late handovers rise as caution grows.** Most RLFs happen at the corner (2.1–2.2 km). Naive and hysteresis-only react within 100 ms and usually finish the 300 ms handover inside the 400 ms the link survives, so only 8–12% of drives lose the link. With a TTT of 200 ms or more, decision + handover takes longer than the link survives: 72–82% of drives suffer a radio link failure there.
 * **There is no free setting:** the margin and timer that stop ping-pong on the open road are the ones that make the corner fatal. Real networks tune these per cell (or per speed) for this reason.
 
-*Simulator note:* while checking these counts I found that a handover finishing in the same 100 ms sample as the RLF timer expiring was counted as a failure. The handover now completes first (the phone is already on the target). This changed no result in steps 3 and 6. It is why naive shows few RLFs here.
+## Step 8: report
+
+The report comparing the two policies in terms of hysteresis margin and time-to-trigger (291-word discussion, plus the state diagram, a log excerpt and the counts) is in **[REPORT.md](REPORT.md)**.
+
+*Simulator note (step 7):* while checking these counts I found that a handover finishing in the same 100 ms sample as the RLF timer expiring was counted as a failure. The handover now completes first (the phone is already on the target). This changed no result in steps 3 and 6. It is why naive shows few RLFs here.
