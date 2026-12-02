@@ -11,6 +11,8 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 
 **Status: complete.** Steps 1–8 below; the report is in [REPORT.md](REPORT.md).
 
+**Run everything** (steps 1–7 in order, about 1 min): `python run_all.py`
+
 | Step | Script | What it does | Status |
 |---|---|---|---|
 | 1 | `step1_state_diagram.py` (+ `fsm.py`) | States, allowed transitions and triggers, as a table and a diagram (including the RLF path) | done |

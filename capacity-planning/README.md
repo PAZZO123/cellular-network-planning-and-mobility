@@ -4,6 +4,8 @@
 
 **Scenario:** covering the City of Kigali (about 730 km²) with a 20 MHz licence, 50 kHz duplex channels, and 1 km macrocells. Every input lives in [`config.py`](config.py); change one number there and every result follows.
 
+**Run everything** (steps 1–7 in order, about 10 s): `python run_all.py`
+
 | Step | Script | What it does | Status |
 |---|---|---|---|
 | 1–3 | `step1_3_capacity.py` (+ `config.py`, `capacity.py`) | Inputs; channels per cell for each N; cells needed and total capacity | done |

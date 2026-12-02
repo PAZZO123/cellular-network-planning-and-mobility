@@ -37,10 +37,17 @@ CE80762 Mobile Communications · Group 2
 
 ```powershell
 python -m pip install -r requirements.txt
-python frequency-reuse-and-handover/step1_check_env.py
 ```
 
-Each problem is built one step at a time; every step is its own script, so it can be run and explained on its own. Figures go into each folder's `figures/`.
+Then **one command per project** runs all its steps in order (each folder has its own `run_all.py`):
+
+```powershell
+python frequency-reuse-and-handover/run_all.py     # 12 steps + 6 labs, about 45 s
+python capacity-planning/run_all.py                # 5 scripts (steps 1-7), about 10 s
+python connection-state-machine/run_all.py         # 7 steps, about 1 min
+```
+
+`run_all.py` works from any folder, prints a header before each script, and stops at the first failure. In problem 1, `--steps` or `--labs` runs only that part. Every step is also its own script, so it can be run and explained on its own (`python step3_handover.py` inside the folder). Figures go into each folder's `figures/`.
 
 ## Requirements
 

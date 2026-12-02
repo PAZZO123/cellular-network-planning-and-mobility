@@ -6,6 +6,8 @@
 
 **Part B: handover simulator.** Noisy signal traces for a serving and a neighbour cell, and three decision rules: naive, hysteresis, and hysteresis plus time-to-trigger.
 
+**Run everything** (all 12 step scripts, then the 6 labs, about 45 s): `python run_all.py`. Add `--steps` or `--labs` to run only one part.
+
 | Step | Script | What it does | Status |
 |---|---|---|---|
 | 1 | `step1_check_env.py` | Checks that NumPy and Matplotlib work | done |
