@@ -156,16 +156,16 @@ def simulate(traces, names, policy, rng, start_cell=0, other_phones=cfg.LIGHT_LO
                            names[serving])
         elif dev.state == State.HANDOVER:
             low = low + 1 if r[serving] < cfg.RLF_THRESHOLD_DBM else 0
-            if low >= rlf_samples:
-                dev.go(t_ms, State.IDLE, f"radio link failure during handover {names[serving]} -> {names[target]}: "
-                                         f"source lost before completion (too-late handover)", names[serving])
-                dev.serving, idle_since, low = None, t_ms, 0
-            elif t >= ho_end:
+            if t >= ho_end:                         # on the target now: the source no longer matters
                 old, serving, low = serving, target, 0
                 dev.serving = names[serving]
                 dev.go(t_ms, State.CONNECTED, f"handover {names[old]} -> {names[serving]} complete "
                                               f"({r[serving]:.1f} dBm)", names[serving])
                 policy.reset()
+            elif low >= rlf_samples:
+                dev.go(t_ms, State.IDLE, f"radio link failure during handover {names[serving]} -> {names[target]}: "
+                                         f"source lost before completion (too-late handover)", names[serving])
+                dev.serving, idle_since, low = None, t_ms, 0
         connected = dev.state in (State.CONNECTED, State.HANDOVER) and t >= busy_until
         serving_log.append(serving if connected else None)
         state_log.append(dev.state.name if t >= busy_until or dev.state == State.IDLE else "RANDOM_ACCESS")

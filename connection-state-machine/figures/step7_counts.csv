@@ -1,0 +1,5 @@
+policy,handovers,ping_pongs,ping_pong_pct,rlf,rlf_mid_handover,drives_with_rlf_pct,outage_s
+naive,54.05,46.9,86.8,0.15,0.07,8.0,0.033
+hysteresis 3 dB only,20.39,13.93,68.3,0.23,0.065,12.5,0.05
+hysteresis 3 dB + TTT 200 ms,6.3,1.91,30.3,0.955,0.69,71.5,0.207
+hysteresis 3 dB + TTT 500 ms,2.31,0.06,2.4,1.07,0.07,81.5,0.232

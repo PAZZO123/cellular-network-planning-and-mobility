@@ -52,4 +52,10 @@ CORNER_KM = 2.12                 # the road turns behind a building here...
 CORNER_LOSS_DB = 18.0            # ...which blocks cell B from then on (a sudden drop)
 SCENARIO_SEED = 11
 
+# --- Counting (step 7) -------------------------------------------------------------------
+# Ping-pong: a handover back to the cell just left, after staying less than this long on the
+# cell in between (the "time of stay" test used in mobility robustness optimisation).
+PING_PONG_WINDOW_S = 2.0
+MONTE_CARLO_DRIVES = 200          # repeat the journey with new shadowing and fading each time
+
 SEED = 7

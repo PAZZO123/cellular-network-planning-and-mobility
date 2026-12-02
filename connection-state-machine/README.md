@@ -17,7 +17,7 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 | 4 | `step4_policies.py` (+ `policies.py`) | Naive and hysteresis + TTT policies as interchangeable objects, checked against problem 1 | done |
 | 5 | `step5_scenario.py` (+ `scenario.py`) | Scripted three-cell scenario A → B → C (signal series saved as CSV) | done |
 | 6 | `step6_run_policies.py` | Run under each policy, time-stamped transition logs in `logs/` | done |
-| 7 | (next) | Count handovers, radio link failures and ping-pongs per policy | to do |
+| 7 | `step7_counts.py` (+ `analysis.py`) | Count handovers, radio link failures and ping-pongs per policy, from the logs and over 200 drives | done |
 | 8 | (next) | Short report (250–400 words) comparing the policies | to do |
 
 ## Step 1 result: the state machine
@@ -101,7 +101,7 @@ Connected after **51 ms and 3 attempts** (1 missed preamble, 1 collision).
 | State | Check, in this order |
 |---|---|
 | **Connected** | 1. Has the serving cell been below **−110 dBm for 400 ms**? → radio link failure, Idle (T11). 2. Otherwise ask the **policy**; if it names a target → Handover (T9). |
-| **Handover in progress** | 1. Has the *source* cell been below −110 dBm for 400 ms? → radio link failure before the handover finished, Idle (**T12, too late**). 2. After **300 ms** (report, preparation, command, access to target) → Connected to the target (T10). |
+| **Handover in progress** | 1. Have **300 ms** passed (report, preparation, command, access to target)? → Connected to the target (T10). 2. Otherwise, has the *source* cell been below −110 dBm for 400 ms? → radio link failure before the handover finished, Idle (**T12, too late**). |
 | **Idle** | After a 200 ms cell reselection, random access (step 2) to the strongest cell. |
 
 The policy is any object with `reset()` and `decide(serving, readings) → target or None` ([`policies.py`](policies.py)), so step 4 can swap policies without touching the simulator. Step 3 uses one generic rule: hand over when a neighbour beats the serving cell by **3 dB for 300 ms**.
@@ -229,3 +229,42 @@ The full state machine (random access, handover taking 300 ms, radio-link-failur
 * **A–B overlap:** naive hands over 32 times while the two signals are close (44–114 s): each one costs signalling and a short interruption. Hysteresis + TTT hands over 3 times. One of those is still a quick return (B at 63.8 s, back to A at 65.4 s), because a 4 dB shadowing swing can beat a 3 dB margin for 500 ms.
 * **Corner (212 s):** B falls 18 dB at once. Hysteresis + TTT needs C to stay 3 dB better for 500 ms, but the link to B only survives 400 ms below −110 dBm. It fails at 212.3 s **before the timer even expires** (T11), and the phone has to run random access again to reach C: a **too-late handover**. Naive had already moved to C at 211.7 s, because C had just edged ahead of B; there is no time to wait when a policy never waits.
 * This is one drive with one set of random values. Step 7 counts handovers, RLFs and ping-pongs from these logs, and repeats the drive many times so the comparison does not depend on luck.
+
+## Step 7 result: handovers, radio link failures and ping-pongs
+
+[`analysis.py`](analysis.py) reads a transition log (from memory or from `logs/*.csv`) and counts:
+
+| Count | Definition |
+|---|---|
+| Handovers | completed handovers (each T9 paired with its T10) |
+| Radio link failures | T11 (while connected) + T12 (mid-handover) |
+| Ping-pongs | a handover **back to the cell just left**, after staying less than **2 s** on the cell in between (the "time of stay" test used in mobility robustness optimisation) |
+| No service | time from each RLF to the next T7 (reconnected after random access) |
+
+**A. The two step 6 logs, post-processed:**
+
+| Policy | Handovers | Ping-pongs (2 s) | Ping-pongs (1 s) | RLFs | No service |
+|---|---|---|---|---|---|
+| Naive | 34 | **25** | 24 | 0 | 0 s |
+| Hysteresis 3 dB + TTT 500 ms | 3 | 1 | 0 | **1** (T11, corner) | 0.22 s |
+
+**B. 200 drives** of the same road, each with new shadowing and fading (same masts, same corner). Two in-between settings were added to see the trend:
+
+| Policy | Handovers per drive | Ping-pongs per drive | Share that are ping-pongs | RLFs per drive | Drives with an RLF | No service per drive |
+|---|---|---|---|---|---|---|
+| Naive (0 dB, no timer) | 54.0 | **46.9** | 87% | **0.15** | **8%** | 0.03 s |
+| Hysteresis only (3 dB, 100 ms) | 20.4 | 13.9 | 68% | 0.23 | 12% | 0.05 s |
+| Hysteresis + TTT (3 dB, 200 ms) | 6.3 | 1.9 | 30% | 0.95 | 72% | 0.21 s |
+| Hysteresis + TTT (3 dB, 500 ms) | **2.3** | **0.1** | 2% | **1.07** | **82%** | 0.23 s |
+
+The table is also saved as [`figures/step7_counts.csv`](figures/step7_counts.csv).
+
+![Counts](figures/step7_counts.png)
+
+**Reading it:**
+
+* **Ping-pong falls as caution grows.** Naive hands over 54 times on a road that needs 2 handovers; 87% are ping-pongs. A 3 dB margin cuts that to 20, and a 500 ms time-to-trigger to 2.3, almost all genuine.
+* **Late handovers rise as caution grows.** Most RLFs happen at the corner (2.1–2.2 km). Naive and hysteresis-only react within 100 ms and usually finish the 300 ms handover inside the 400 ms the link survives, so only 8–12% of drives lose the link. With a TTT of 200 ms or more, decision + handover takes longer than the link survives: 72–82% of drives suffer a radio link failure there.
+* **There is no free setting:** the margin and timer that stop ping-pong on the open road are the ones that make the corner fatal. Real networks tune these per cell (or per speed) for this reason.
+
+*Simulator note:* while checking these counts I found that a handover finishing in the same 100 ms sample as the RLF timer expiring was counted as a failure. The handover now completes first (the phone is already on the target). This changed no result in steps 3 and 6. It is why naive shows few RLFs here.
