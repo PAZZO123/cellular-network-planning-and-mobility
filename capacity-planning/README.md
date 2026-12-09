@@ -6,6 +6,8 @@
 
 **Run everything** (steps 1–7 in order, about 10 s): `python run_all.py`
 
+**Interactive web version (for presenting):** open [`web/index.html`](web/index.html) in any browser, no installation needed. Change the spectrum, channel width, area, cell radius, cluster size N, antennas (omni, 3 × 120°, 6 × 60°) and the S/I target, and every figure updates live: channels, cells, calls, Q, S/I with a pass/fail, Erlangs, a coverage map, capacity vs N, cell splitting, the both-levers table and the trunking (Erlang B) table. With the default inputs it reproduces the Python results exactly (16,017 calls at N = 7; 593,472 with 60° sectors and 0.25 km cells).
+
 | Step | Script | What it does | Status |
 |---|---|---|---|
 | 1–3 | `step1_3_capacity.py` (+ `config.py`, `capacity.py`) | Inputs; channels per cell for each N; cells needed and total capacity | done |

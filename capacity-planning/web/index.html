@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellular Capacity Planner</title>
+<meta name="claude:search" content="An interactive cellular capacity planner for a city network. Set the spectrum, channel width, coverage area, cell radius, cluster size and antenna sectoring, and see channels per cell, number of cells, simultaneous calls, reuse ratio Q and signal-to-interference update live, with charts of capacity against cluster size and cell splitting and an Erlang B trunking check. Styled like a survey map; a network capacity calculator and teaching tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool for a class presentation, calm and exact
+   IDEA a radio-planning survey sheet: a patch of city covered by hexagonal cells, the plan's figures in the legend
+   PICTURE the live coverage patch (cells at the chosen radius, sectors drawn, co-channel cells marked) beside the big capacity figure
+   COLOUR sea #bfe3ee, land #fbfbf2, contour brown #a8551b, ink #13242e, route magenta #d6127e, usable green #2e8b57; night #0d1c24
+   TYPE Overpass 800 for titles and figures, Overpass for text
+   LAYOUT laptop: inputs left, picture + result right; then two charts side by side, then the levers matrix and trunking table; phone: title, picture, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#123344);--ink:light-dark(#13242e,#e6eef0);--mut:light-dark(#4d5f68,#9fb3ba);--brown:light-dark(#a8551b,#e08a4c);--mag:light-dark(#d6127e,#ff4fa8);--ok:light-dark(#2e8b57,#5fcf8f);--line:light-dark(#d6d3c4,#2b4552);--panel:light-dark(#ffffff,#132a35);--cell:light-dark(#e8f4f8,#1b3d4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(22px,2.6vw,28px)}
+p{margin:.4em 0 0;max-width:68ch}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sea)}
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:24px;margin-top:20px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.fig{position:relative;min-height:320px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.map{border-radius:10px;background:var(--sea);min-height:300px}
+label{display:block;font-weight:600;margin-top:10px}
+.rng{display:flex;align-items:center;gap:12px}
+.rng output{font-weight:800;white-space:nowrap;min-width:5.5em;text-align:right}
+input[type=range]{flex:1;accent-color:var(--mag);height:40px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg button,.btn{font:600 16px Overpass,sans-serif;min-height:44px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:#fff}
+.seg button:hover,.btn:hover{border-color:var(--mag)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:14px 0 4px}
+.big b{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1;color:var(--mag);white-space:nowrap}
+.big span{font-weight:600}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-top:10px}
+.num{border-top:2px solid var(--ink);padding-top:6px}
+.num b{display:block;font-size:clamp(20px,2.4vw,26px);font-weight:800;line-height:1.1;white-space:nowrap}
+.num span{color:var(--mut);font-size:14px}
+.num.bad b{color:var(--brown)}
+.num.good b{color:var(--ok)}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--sea);font-weight:600}
+.verdict.bad{background:color-mix(in srgb,var(--brown) 22%,var(--bg))}
+.note{color:var(--mut);font-size:14px;margin-top:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:800}
+td.best{font-weight:800;color:var(--mag)}
+tr.cur td{background:color-mix(in srgb,var(--mag) 12%,transparent)}
+svg text{font-family:Overpass,sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.map svg text{stroke:var(--sea)}
+@media(max-width:900px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){.low{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Cellular capacity planner</h1>
+    <p>Mobile Communication mini project 3.2, Group 2. How many calls can a fixed licence carry across a city, and how much do cell splitting and sectoring add? Every figure is computed live from the inputs.</p>
+    <div class="hero">
+      <div class="panel">
+        <h2>Plan inputs</h2>
+        <label for="sp">Licensed spectrum</label><div class="rng"><input type="range" id="sp" min="5" max="60" step="5" value="20"><output id="spo"></output></div>
+        <label for="bw">Duplex channel width</label><div class="rng"><input type="range" id="bw" min="25" max="200" step="25" value="50"><output id="bwo"></output></div>
+        <label for="ar">Area to cover</label><div class="rng"><input type="range" id="ar" min="50" max="2000" step="10" value="730"><output id="aro"></output></div>
+        <label for="rr">Cell radius R</label><div class="rng"><input type="range" id="rr" min="0.25" max="3" step="0.25" value="1"><output id="rro"></output></div>
+        <label>Cluster size N</label><div class="seg" id="nsel"></div>
+        <label>Antennas per site</label><div class="seg" id="asel"></div>
+        <label for="mn">Minimum S/I</label><div class="rng"><input type="range" id="mn" min="9" max="24" step="1" value="18"><output id="mno"></output></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn" id="best">Pick the best usable N</button><button class="btn" id="reset">Kigali defaults</button></div>
+      </div>
+      <div class="panel">
+        <div class="fig map" id="mapbox"><svg id="map" role="img" aria-label="Cells of the plan on a square patch of the area"></svg></div>
+        <div class="big"><b id="cap">16,017</b><span>simultaneous calls across the area</span></div>
+        <div class="nums">
+          <div class="num"><b id="vCh">400</b><span>channels in the licence</span></div>
+          <div class="num"><b id="vK">57</b><span>channels per cell</span></div>
+          <div class="num"><b id="vCells">281</b><span>cells (sites) needed</span></div>
+          <div class="num"><b id="vQ">4.58</b><span>Q = √(3N)</span></div>
+          <div class="num" id="siBox"><b id="vS">18.7 dB</b><span>S/I at the cell edge</span></div>
+          <div class="num"><b id="vE">13,155</b><span>Erlangs at 2% blocking</span></div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap two">
+    <div class="panel">
+      <h2 id="h1t">Smaller N carries more calls, but only N = 7 is clean enough</h2>
+      <p class="note">Bars: calls across the area at this radius and antenna setting. Green meets the S/I target, pink does not. Dots: S/I (right scale).</p>
+      <div class="fig" style="min-height:320px"><svg id="chN" role="img" aria-label="Capacity and S/I for each cluster size"></svg></div>
+    </div>
+    <div class="panel">
+      <h2 id="h2t">Halving the cell radius gives four times the calls</h2>
+      <p class="note">Cell splitting with the current N and antennas: calls (bars) and sites to build (line). S/I does not change, because D shrinks with R.</p>
+      <div class="fig" style="min-height:320px"><svg id="chR" role="img" aria-label="Capacity and sites against cell radius"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--sea)">
+  <div class="wrap two low">
+    <div class="panel">
+      <h2>Both levers together</h2>
+      <p class="note">Best usable plan for each cell radius and antenna option: the smallest N that meets the S/I target, then calls across the area. Gain is against omni antennas at R = 1 km.</p>
+      <div class="scroll" style="margin-top:10px"><table id="lev"></table></div>
+    </div>
+    <div class="panel">
+      <h2>The cost of sectoring: trunking</h2>
+      <p class="note">A sector cannot borrow a free channel from its neighbour sector. Small channel pools carry less traffic at the same 2% blocking (Erlang B), so part of the sectoring gain is lost.</p>
+      <div class="scroll" style="margin-top:10px"><table id="trk"></table></div>
+      <p class="note" id="trknote"></p>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS=[1,3,4,7,9,12];
+const ANT=[["Omni",1,6],["3 × 120°",3,2],["6 × 60°",6,1]];
+const DEF={sp:20,bw:50,ar:730,rr:1,N:7,ant:0,mn:18};
+const st=Object.assign({},DEF);
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const hexA=R=>3*Math.sqrt(3)/2*R*R;
+function erlB(A,c){let b=1;for(let k=1;k<=c;k++)b=A*b/(k+A*b);return b;}
+function erlCap(c,g=0.02){if(c<=0)return 0;let lo=0,hi=c*2;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(erlB(m,c)<=g)lo=m;else hi=m;}return lo;}
+// one plan: same formulas as capacity.py / step6 / step7
+function plan(N,R,a,area=st.ar){
+  const [,s,i]=ANT[a], S=Math.floor(st.sp*1000/st.bw), k=Math.floor(S/N), ps=Math.floor(k/s), used=ps*s;
+  const cells=Math.ceil(area/hexA(R)), Q=Math.sqrt(3*N), si=10*Math.log10(Q**4/i);
+  return {N,R,a,S,k:used,ps,cells,cap:used*cells,Q,D:Q*R,si,ok:si>=st.mn,erl:s*erlCap(ps)*cells};
+}
+const bestN=(R,a)=>{const ok=NS.map(n=>plan(n,R,a)).filter(p=>p.ok);return ok.length?ok.reduce((x,y)=>x.cap>y.cap?x:y):null;};
+
+$("nsel").innerHTML=NS.map(n=>`<button data-n="${n}">N = ${n}</button>`).join("");
+$("asel").innerHTML=ANT.map((a,k)=>`<button data-a="${k}">${a[0]}</button>`).join("");
+$("nsel").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.N=+b.dataset.n;upd();}});
+$("asel").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.ant=+b.dataset.a;upd();}});
+for(const id of["sp","bw","ar","rr","mn"])$(id).addEventListener("input",e=>{st[id]=+e.target.value;upd();});
+$("best").addEventListener("click",()=>{const b=bestN(st.rr,st.ant);if(b){st.N=b.N;upd();}});
+$("reset").addEventListener("click",()=>{Object.assign(st,DEF);sync();upd();});
+function sync(){for(const id of["sp","bw","ar","rr","mn"])$(id).value=st[id];}
+
+// ---------- coverage patch ----------
+const msvg=$("map");
+function drawMap(){
+  const W=msvg.clientWidth,H=msvg.clientHeight;if(!W)return;
+  const pq=Math.sqrt(3*st.N)*st.rr,km=Math.min(40,Math.max(3,Math.ceil(2.6*pq))),px=Math.min(W,H-24)/km,ox=(W-km*px)/2,oy=4,R=st.rr*px,p=plan(st.N,st.rr,st.ant);
+  const IJ={1:[1,0],3:[1,1],4:[2,0],7:[2,1],9:[3,0],12:[2,2]},[i,j]=IJ[st.N],n=st.N;
+  let s=`<defs><clipPath id="cp"><rect x="${ox}" y="${oy}" width="${km*px}" height="${km*px}"/></clipPath></defs><g clip-path="url(#cp)"><rect x="${ox}" y="${oy}" width="${km*px}" height="${km*px}" fill="var(--bg)"/>`;
+  const cx=ox+km*px/2,cy=oy+km*px/2,K=Math.ceil(km/(1.5*st.rr))+2;
+  for(let q=-K;q<=K;q++)for(let r=-K;r<=K;r++){
+    const x=cx+R*Math.sqrt(3)*(q+r/2),y=cy+R*1.5*r;
+    if(x<ox-R||x>ox+km*px+R||y<oy-R||y>oy+km*px+R)continue;
+    const g1=(((i+j)*q+j*r)%n+n)%n===0&&((-j*q+i*r)%n+n)%n===0;
+    const pts=Array.from({length:6},(_,k)=>{const a=Math.PI/180*(60*k-30);return(x+R*.96*Math.cos(a)).toFixed(1)+","+(y+R*.96*Math.sin(a)).toFixed(1);}).join(" ");
+    s+=`<polygon points="${pts}" fill="${g1?"var(--mag)":"var(--cell)"}" fill-opacity="${g1?.85:1}" stroke="var(--brown)" stroke-opacity=".45" stroke-width="1"/>`;
+    const sec=ANT[st.ant][1];
+    if(sec>1&&R>9)for(let k=0;k<sec;k++){const a=Math.PI/180*(90+360*k/sec);s+=`<line x1="${x}" y1="${y}" x2="${x+R*.9*Math.cos(a)}" y2="${y+R*.9*Math.sin(a)}" stroke="var(--ink)" stroke-opacity=".35" stroke-width="1"/>`;}
+    if(R>5)s+=`<circle cx="${x}" cy="${y}" r="${Math.min(3,R/6)}" fill="var(--ink)"/>`;
+  }
+  s+=`</g><rect x="${ox}" y="${oy}" width="${km*px}" height="${km*px}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+  s+=`<text x="${ox}" y="${H-4}">${km} km × ${km} km patch · magenta = cells reusing one frequency group</text>`;
+  msvg.innerHTML=s;
+}
+
+// ---------- charts ----------
+function drawN(){
+  const s=$("chN"),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const ps=NS.map(n=>plan(n,st.rr,st.ant)),mx=Math.max(...ps.map(p=>p.cap)),mL=8,mR=44,mT=36,mB=28,bw=(W-mL-mR)/ps.length;
+  const Y=v=>mT+(H-mT-mB)*(1-v/mx),Ys=v=>mT+(H-mT-mB)*(1-Math.max(0,Math.min(30,v))/30);
+  let o=`<line x1="${mL}" x2="${W-mR}" y1="${Ys(st.mn)}" y2="${Ys(st.mn)}" stroke="var(--brown)" stroke-dasharray="6 4" stroke-width="2"/><text x="${W-mR+4}" y="${Ys(st.mn)+5}" style="fill:var(--brown);font-weight:600">${st.mn} dB</text>`;
+  let lab="";
+  ps.forEach((p,k)=>{const x=mL+k*bw+bw*.18,w=bw*.64,cur=p.N===st.N;
+    o+=`<rect x="${x}" y="${Y(p.cap)}" width="${w}" height="${H-mB-Y(p.cap)}" rx="3" fill="${p.ok?"var(--ok)":"#e9a4a0"}" ${cur?'stroke="var(--mag)" stroke-width="3"':""}/>`;
+    o+=`<circle cx="${x+w/2}" cy="${Ys(p.si)}" r="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/>`;
+    const ty=Math.min(Y(p.cap)-6,H-mB-6),dy=Ys(p.si);
+    lab+=`<text x="${x+w/2}" y="${Math.abs(ty-dy)<16?dy-12:ty}" text-anchor="middle" style="font-weight:800">${W<620?Math.round(p.cap/1000)+"k":fmt(p.cap)}</text>`;
+    lab+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle">N=${p.N}</text>`;});
+  o+=lab;
+  for(const v of[0,10,20,30])o+=`<text x="${W-mR+4}" y="${Ys(v)+5}" style="fill:var(--mut)">${v}</text>`;
+  s.innerHTML=o;
+  const b=bestN(st.rr,st.ant);$("h1t").textContent=b?`Smaller N carries more calls, but only N ≥ ${b.N} meets ${st.mn} dB here`:`No cluster size meets ${st.mn} dB with these antennas`;
+}
+function drawR(){
+  const s=$("chR"),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const Rs=[3,2,1.5,1,0.75,0.5,0.25],ps=Rs.map(R=>plan(st.N,R,st.ant)),mx=Math.max(...ps.map(p=>p.cap)),mxs=Math.max(...ps.map(p=>p.cells));
+  const mL=8,mR=8,mT=70,mB=28,bw=(W-mL-mR)/Rs.length,Y=v=>mT+(H-mT-mB)*(1-v/mx),Yc=v=>mT+(H-mT-mB)*(1-v/mxs);
+  let o="",line="";
+  ps.forEach((p,k)=>{const x=mL+k*bw+bw*.2,w=bw*.6,cur=p.R===st.rr;
+    o+=`<rect x="${x}" y="${Y(p.cap)}" width="${w}" height="${H-mB-Y(p.cap)}" rx="3" fill="${cur?"var(--mag)":"var(--sea)"}" stroke="var(--ink)" stroke-opacity=".25"/>`;
+    o+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle">${p.R} km</text>`;
+    line+=(k?"L":"M")+(x+w/2)+","+Yc(p.cells);});
+  o+=`<path d="${line}" fill="none" stroke="var(--brown)" stroke-width="2.5"/>`;
+  const last=ps[ps.length-1],cur=ps.find(p=>p.R===st.rr);
+  o+=`<text x="${mL+4}" y="18" style="font-weight:800">At 0.25 km: ${fmt(last.cap)} calls</text>`;
+  o+=`<text x="${mL+4}" y="38" style="fill:var(--brown);font-weight:600">line: ${fmt(last.cells)} sites to build</text>`;
+  if(cur)o+=`<text x="${mL+4}" y="58" style="fill:var(--mag);font-weight:600">yours (${cur.R} km): ${fmt(cur.cap)} calls, ${fmt(cur.cells)} sites</text>`;
+  s.innerHTML=o;
+}
+function tables(){
+  const Rs=[1,0.5,0.25],base=bestN(1,0);
+  let h=`<thead><tr><th>Radius</th>${ANT.map(a=>`<th>${a[0]}</th>`).join("")}<th>Sites</th></tr></thead><tbody>`;
+  for(const R of Rs){h+=`<tr class="${R===st.rr?"cur":""}"><td>${R} km</td>`;
+    for(let a=0;a<3;a++){const b=bestN(R,a);h+=b?`<td class="${a===st.ant&&R===st.rr?"best":""}">N=${b.N} · ${fmt(b.cap)}${base?` <span style="color:var(--mut)">(${(b.cap/base.cap).toFixed(1)}×)</span>`:""}</td>`:"<td>none</td>";}
+    h+=`<td>${fmt(Math.ceil(st.ar/hexA(R)))}</td></tr>`;}
+  const core=134,coreP=plan(st.N,0.5,st.ant,core),rest=plan(st.N,1,st.ant,st.ar-core);
+  h+=`<tr><td>Centre only</td><td colspan="3" style="text-align:left">134 km² city centre at 0.5 km, the rest at 1 km (N=${st.N}, ${ANT[st.ant][0]}): ${fmt(coreP.cap+rest.cap)} calls</td><td>${fmt(coreP.cells+rest.cells)}</td></tr>`;
+  $("lev").innerHTML=h+"</tbody>";
+  const k=plan(st.N,st.rr,0).k,full=erlCap(k);
+  $("trk").innerHTML=`<thead><tr><th>Antennas</th><th>Channel pools</th><th>Erlangs per cell</th><th>vs omni</th></tr></thead><tbody>`+ANT.map(([nm,s],a)=>{const ps=Math.floor(k/s),e=s*erlCap(ps);return`<tr class="${a===st.ant?"cur":""}"><td>${nm}</td><td>${s} × ${ps}</td><td>${e.toFixed(1)}</td><td>${full?Math.round(100*e/full)+"%":"–"}</td></tr>`;}).join("")+"</tbody>";
+  $("trknote").textContent=`At N = ${st.N}: ${k} channels per cell. Erlang B, 2% of call attempts blocked.`;
+}
+function upd(){
+  const p=plan(st.N,st.rr,st.ant);
+  $("spo").textContent=st.sp+" MHz";$("bwo").textContent=st.bw+" kHz";$("aro").textContent=fmt(st.ar)+" km²";$("rro").textContent=st.rr+" km";$("mno").textContent=st.mn+" dB";
+  document.querySelectorAll("#nsel button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.n===st.N)));
+  document.querySelectorAll("#asel button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.a===st.ant)));
+  $("cap").textContent=fmt(p.cap);$("vCh").textContent=fmt(p.S);$("vK").textContent=p.k+(ANT[st.ant][1]>1?` (${ANT[st.ant][1]}×${p.ps})`:"");
+  $("vCells").textContent=fmt(p.cells);$("vQ").textContent=p.Q.toFixed(2);$("vS").textContent=p.si.toFixed(1)+" dB";$("vE").textContent=fmt(p.erl);
+  $("siBox").className="num "+(p.ok?"good":"bad");
+  const v=$("verdict"),b=bestN(st.rr,st.ant);
+  if(!p.ok){v.className="verdict bad";v.textContent=`Not usable: S/I ${p.si.toFixed(1)} dB is below ${st.mn} dB, so calls would suffer from co-channel interference.`+(b?` Smallest usable cluster here: N = ${b.N} (${fmt(b.cap)} calls).`:" Try sectoring or a lower target.");}
+  else{v.className="verdict";v.textContent=`Usable: S/I ${p.si.toFixed(1)} dB meets ${st.mn} dB. ${fmt(p.cells)} sites, ${p.k} channels each, ${(p.cap/st.ar).toFixed(1)} calls per km².`+(b&&b.N!==st.N?` N = ${b.N} would also pass and carry ${fmt(b.cap)}.`:"");}
+  drawMap();drawN();drawR();tables();
+}
+const ro=new ResizeObserver(()=>{drawMap();drawN();drawR();});
+ro.observe(msvg);ro.observe($("chN"));ro.observe($("chR"));
+sync();upd();
+}
+</script>
+</body>
+</html>
