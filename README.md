@@ -53,6 +53,7 @@ python connection-state-machine/run_all.py         # 7 steps, about 1 min
 
 * Problem 1: [`frequency-reuse-and-handover/web/index.html`](frequency-reuse-and-handover/web/index.html)
 * Problem 2: [`capacity-planning/web/index.html`](capacity-planning/web/index.html)
+* Problem 3: [`connection-state-machine/web/index.html`](connection-state-machine/web/index.html)
 
 ## Requirements
 

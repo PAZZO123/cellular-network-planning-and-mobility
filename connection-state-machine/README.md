@@ -13,6 +13,8 @@ The same three-cell journey is run under two handover policies (naive vs hystere
 
 **Run everything** (steps 1–7 in order, about 1 min): `python run_all.py`
 
+**Interactive web version (for presenting):** open [`web/index.html`](web/index.html) in any browser, no installation needed. Pick a handover policy (or set the margin and time-to-trigger), press Play or scrub through the 300 s drive, and watch the state diagram light up the current state and the last transition, with the signal chart, the serving-cell strip and the transition log following along. It also has a random-access lab (clean attach, missed preamble + collision, load slider with 4,000-attach statistics) and a "run 100 drives" comparison. It uses the exact signals of the scripted journey, so it reproduces the Python results (naive 34 handovers and no RLF; 3 dB + 500 ms 3 handovers and the RLF at 212.3 s); random-access timings use the browser's own random numbers.
+
 | Step | Script | What it does | Status |
 |---|---|---|---|
 | 1 | `step1_state_diagram.py` (+ `fsm.py`) | States, allowed transitions and triggers, as a table and a diagram (including the RLF path) | done |
