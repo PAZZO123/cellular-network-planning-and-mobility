@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frequency Reuse and Handover</title>
+<meta name="claude:search" content="An interactive lab on cellular frequency reuse and handover decisions. Pick a cluster size to see the hexagonal reuse pattern, reuse ratio Q and interference change, then tune a hysteresis margin and time-to-trigger and watch handovers, ping-pongs and too-late handovers update on a 30-second walk between two cells. Styled like a survey map with coverage-plan colours; a network-planning simulator and teaching tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool for a class presentation, calm and exact
+   IDEA a radio-planning survey map: sea, land, contour lines, a magenta route across two cells
+   PICTURE part A the live hexagonal reuse map with the reuse circle; part B the signal chart of the walk with handover marks
+   COLOUR sea #bfe3ee, land #fbfbf2, contour brown #a8551b, ink #13242e, route magenta #d6127e; night #0d1c24
+   TYPE Overpass 800 for titles and figures, Overpass for text
+   LAYOUT laptop: map left 60%, legend panel right; chart full width with controls and figures beside; phone: title, picture, controls */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#123344);--ink:light-dark(#13242e,#e6eef0);--mut:light-dark(#4d5f68,#9fb3ba);--brown:light-dark(#a8551b,#e08a4c);--mag:light-dark(#d6127e,#ff4fa8);--line:light-dark(#d6d3c4,#2b4552);--panel:light-dark(#ffffff,#132a35);--a:light-dark(#13242e,#cfe3ea);--b:light-dark(#e0721a,#f39a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(24px,3vw,32px)}
+h3{font-size:18px}
+p{margin:.4em 0 0;max-width:68ch}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sea)}
+.top p{color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.map{background:var(--sea);border:1px solid var(--line);border-radius:12px;min-height:460px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.seg button,.btn{font:600 16px Overpass,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:#fff}
+.btn:hover,.seg button:hover{border-color:var(--mag)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:6px 0 12px}
+.num{border-top:2px solid var(--ink);padding-top:6px}
+.num b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;line-height:1.1;white-space:nowrap}
+.num span{color:var(--mut);font-size:14px}
+.num.hot b{color:var(--mag)}
+.num.bad b{color:var(--brown)}
+label{display:block;font-weight:600;margin-top:10px}
+.rng{display:flex;align-items:center;gap:12px}
+.rng output{font-weight:800;white-space:nowrap;min-width:4.5em;text-align:right}
+input[type=range]{flex:1;accent-color:var(--mag);height:44px}
+.tog{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:10px;min-height:44px}
+.tog input{width:22px;height:22px;accent-color:var(--mag)}
+.note{color:var(--mut);font-size:14px;margin-top:10px}
+.chart{min-height:380px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--sea);font-weight:600}
+.verdict.bad{background:color-mix(in srgb,var(--brown) 22%,var(--bg))}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:800}
+tr.cur td{background:color-mix(in srgb,var(--mag) 12%,transparent)}
+.heat{display:grid;grid-template-columns:3.2em repeat(13,minmax(0,1fr));gap:2px;font-size:13px}
+.heat button{min-height:24px;border:0;border-radius:3px;padding:0;cursor:pointer;font:600 12px Overpass,sans-serif;color:#13242e}
+.heat button.late{background:repeating-linear-gradient(45deg,var(--brown) 0 3px,color-mix(in srgb,var(--brown) 35%,var(--bg)) 3px 7px)!important;color:#fff}
+.heat button.sel{outline:3px solid var(--mag);outline-offset:-1px}
+.heat span{display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+svg text{font-family:Overpass,sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:4px}
+.chart svg text{stroke:var(--panel)}
+@media(max-width:900px){.grid,.ctl{grid-template-columns:minmax(0,1fr)}.map{min-height:380px}}
+@media(max-width:1100px){.low{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.heat{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){.map circle.d{transition:r .4s ease}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Frequency reuse and handover</h1>
+    <p>Mobile Communication mini project 3.1, Group 2. Part A plans how cells share frequencies; Part B decides when a moving phone should switch cells. Every number on this page is computed live in your browser.</p>
+  </div>
+</header>
+
+<section class="band" id="reuse">
+  <div class="wrap grid">
+    <div class="fig map" id="mapbox" aria-label="Hexagonal reuse map"><svg id="map" role="img"></svg></div>
+    <div class="panel">
+      <h2>Part A · reuse planner</h2>
+      <p>Cells with the same colour share one frequency group. The magenta cells use group 1; the circle is the reuse distance D to the nearest one.</p>
+      <label>Cluster size N</label>
+      <div class="seg" id="nsel"></div>
+      <div class="nums">
+        <div class="num hot"><b id="vQ">4.58</b><span>Q = D/R = √(3N)</span></div>
+        <div class="num"><b id="vD">4.58 km</b><span>reuse distance D</span></div>
+        <div class="num"><b id="vC">57</b><span>channels per cell of 400</span></div>
+        <div class="num" id="sibox"><b id="vS">18.7 dB</b><span>S/I at the cell edge</span></div>
+      </div>
+      <label for="rr">Cell radius R</label>
+      <div class="rng"><input type="range" id="rr" min="0.5" max="5" step="0.5" value="1"><output id="rro">1 km</output></div>
+      <label class="tog"><input type="checkbox" id="sect"> Three 120° sectors (2 interferers instead of 6)</label>
+      <p class="note" id="sinote">S/I = Q⁴ / interferers with path-loss exponent 4. Target: 18 dB.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="handover" style="background:var(--sea)">
+  <div class="wrap">
+    <h2>Part B · when should the phone switch cells?</h2>
+    <p>A phone walks for 30 seconds from cell A (navy) towards cell B (orange). Its readings are noisy, so near the boundary the stronger cell keeps flipping.</p>
+    <div class="panel" style="margin-top:16px">
+      <div class="seg" id="presets"></div>
+      <div class="fig chart" id="chartbox"><svg id="chart" role="img" aria-label="Signal strength of both cells over the walk"></svg></div>
+      <div class="ctl">
+        <div><label for="hy">Hysteresis margin</label><div class="rng"><input type="range" id="hy" min="0" max="6" step="0.5" value="3"><output id="hyo">3 dB</output></div></div>
+        <div><label for="tt">Time-to-trigger</label><div class="rng"><input type="range" id="tt" min="1" max="15" step="1" value="5"><output id="tto">0.5 s</output></div></div>
+        <div><label for="bi">Bias towards B (load balancing)</label><div class="rng"><input type="range" id="bi" min="0" max="6" step="1" value="0"><output id="bio">0 dB</output></div></div>
+      </div>
+      <div class="nums" style="margin-top:16px">
+        <div class="num hot"><b id="rH">1</b><span>handovers</span></div>
+        <div class="num"><b id="rP">0</b><span>ping-pongs (back within 1 s)</span></div>
+        <div class="num"><b id="rF">17.4 s</b><span>first handover</span></div>
+        <div class="num" id="lowbox"><b id="rL">−95.7</b><span>lowest serving dBm</span></div>
+        <div class="num" id="latebox"><b id="rT">0</b><span>samples below −100 dBm</span></div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+        <button class="btn" id="neww">New random walk</button>
+        <button class="btn" id="orig">Back to the project's walk</button>
+      </div>
+      <p class="note" id="walknote">Showing the project's walk: the same 300 readings as the Python code (seeds 1 and 2).</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap grid low">
+    <div>
+      <h2>Four rules on this walk</h2>
+      <p>The row in pink is your current setting. The ideal for this walk is one handover with no ping-pong, without letting the serving signal fall below −100 dBm.</p>
+      <div class="scroll" style="margin-top:12px"><table id="cmp"><thead><tr><th>Rule</th><th>Handovers</th><th>Ping-pongs</th><th>First</th><th>Lowest</th><th>&lt; −100</th></tr></thead><tbody></tbody></table></div>
+      <p class="note">Ping-pong: a handover back to the cell just left within 10 samples (1 s). Lowest: weakest signal of the serving cell during the walk, in dBm.</p>
+    </div>
+    <div>
+      <h2>Every setting at once</h2>
+      <p>All 195 combinations, as Mobility Robustness Optimisation would test them. Click a square to try it.</p>
+      <div class="heat" id="heat" style="margin-top:12px"></div>
+      <div class="key"><span><i style="background:#8fd3a8"></i>1 handover</span><span><i style="background:#f6d36b"></i>2–4</span><span><i style="background:#f2a07b"></i>5 or more</span><span><i style="background:repeating-linear-gradient(45deg,#a8551b 0 3px,#e8c9b2 3px 7px)"></i>too late: serving below −100 dBm</span></div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const TR = {"a": [-76.082, -75.046, -75.673, -76.585, -74.714, -75.518, -72.299, -75.082, -74.406, -73.141, -75.718, -72.159, -76.599, -77.079, -76.42, -75.817, -78.458, -75.894, -79.473, -73.511, -76.535, -77.819, -78.044, -76.774, -77.345, -79.634, -79.517, -78.259, -78.942, -76.037, -75.084, -77.741, -77.019, -80.104, -76.045, -77.262, -76.466, -74.809, -82.601, -77.564, -80.733, -77.635, -81.548, -80.275, -78.989, -78.218, -79.365, -81.332, -80.756, -77.692, -79.456, -83.138, -77.944, -79.029, -77.931, -80.752, -78.228, -82.093, -79.285, -81.58, -79.315, -78.65, -82.508, -81.551, -81.391, -79.309, -80.277, -83.989, -81.209, -80.638, -77.593, -85.369, -83.406, -79.521, -84.902, -84.402, -81.152, -80.674, -84.161, -81.958, -82.651, -79.87, -83.479, -81.934, -85.536, -83.976, -84.071, -81.68, -82.745, -85.348, -82.297, -82.123, -83.996, -84.446, -84.081, -87.839, -84.193, -84.171, -86.879, -83.643, -88.15, -86.329, -86.293, -81.247, -88.135, -83.776, -83.36, -85.023, -82.969, -87.451, -90.293, -84.235, -88.298, -86.384, -88.158, -83.772, -84.441, -87.55, -84.693, -86.138, -86.282, -86.426, -87.766, -86.025, -85.95, -87.65, -85.394, -88.533, -87.068, -87.03, -85.101, -88.99, -84.694, -87.825, -88.698, -89.988, -87.647, -89.087, -91.47, -91.935, -91.199, -91.082, -87.646, -87.171, -88.112, -89.34, -91.06, -90.047, -88.382, -86.317, -88.584, -91.227, -90.987, -92.379, -93.175, -91.571, -91.244, -87.995, -92.284, -89.754, -88.744, -92.272, -89.483, -91.28, -93.414, -91.93, -91.903, -92.43, -92.621, -92.053, -91.575, -94.26, -92.598, -95.652, -92.667, -91.772, -92.944, -93.132, -92.413, -94.608, -93.688, -92.219, -91.597, -92.03, -87.53, -93.24, -91.372, -90.891, -94.239, -95.642, -96.584, -93.606, -91.501, -94.072, -94.337, -96.006, -93.873, -99.296, -94.475, -95.283, -97.612, -89.994, -97.519, -96.868, -97.397, -92.861, -97.318, -93.724, -94.257, -95.082, -98.146, -97.029, -92.61, -98.787, -97.989, -97.081, -95.35, -96.607, -95.806, -99.488, -95.632, -96.237, -100.742, -94.594, -93.368, -99.728, -98.539, -95.78, -101.96, -103.281, -101.867, -100.367, -100.589, -98.904, -99.535, -102.566, -99.443, -96.679, -98.323, -99.153, -101.146, -99.353, -103.271, -100.399, -101.612, -99.436, -101.308, -104.314, -102.065, -99.867, -104.744, -103.701, -104.127, -105.885, -100.847, -100.369, -101.731, -102.903, -103.439, -103.005, -105.285, -101.929, -102.234, -102.849, -105.844, -105.113, -105.673, -101.861, -104.889, -109.367, -105.074, -102.086, -105.298, -104.059, -106.036, -110.349, -109.849, -108.812, -107.188, -106.206, -105.271, -107.545, -105.115, -107.523, -108.725, -105.561, -109.113, -113.025, -110.184, -108.024, -114.715, -109.049, -109.035, -111.07, -111.221, -109.182, -109.666, -105.932, -107.247, -111.331], "b": [-94.778, -96.842, -97.127, -100.484, -95.148, -95.136, -98.933, -97.682, -99.447, -94.636, -96.415, -97.461, -96.505, -96.626, -98.143, -99.783, -99.654, -100.695, -96.208, -92.911, -100.444, -96.663, -95.968, -98.586, -96.461, -98.779, -93.518, -97.548, -96.628, -95.862, -97.787, -100.422, -97.528, -94.673, -96.255, -95.491, -98.112, -95.354, -94.473, -95.933, -92.067, -95.709, -97.555, -98.981, -93.561, -95.642, -93.522, -94.182, -92.359, -92.688, -95.615, -94.688, -92.969, -97.197, -91.747, -91.875, -91.57, -93.806, -92.834, -95.854, -93.259, -94.559, -93.215, -94.359, -92.557, -91.036, -96.422, -92.633, -98.057, -98.324, -93.737, -93.438, -92.738, -96.725, -93.523, -93.477, -91.435, -93.573, -92.151, -94.989, -93.442, -94.115, -91.5, -94.865, -94.734, -91.904, -89.699, -92.405, -92.175, -93.675, -90.327, -91.574, -89.092, -92.098, -94.673, -93.851, -94.767, -95.455, -90.579, -91.688, -96.201, -90.19, -93.093, -95.173, -92.243, -92.367, -93.628, -96.055, -91.485, -91.238, -96.64, -90.608, -90.327, -93.042, -91.559, -92.342, -93.695, -92.187, -88.484, -94.025, -90.823, -90.892, -92.675, -91.873, -93.503, -92.557, -90.938, -90.424, -93.229, -85.447, -92.678, -91.025, -91.295, -91.826, -88.209, -91.852, -87.553, -87.903, -92.077, -88.146, -91.711, -84.827, -91.136, -92.091, -94.449, -92.965, -91.76, -92.028, -92.526, -91.08, -90.471, -86.98, -93.502, -91.295, -92.042, -93.209, -92.582, -91.587, -88.096, -89.894, -90.941, -88.834, -89.504, -91.098, -89.608, -92.055, -89.169, -89.155, -90.663, -92.161, -86.932, -89.641, -83.573, -91.198, -87.822, -90.194, -89.359, -88.113, -91.708, -89.919, -89.105, -89.481, -88.73, -87.791, -88.197, -88.83, -89.779, -91.378, -90.367, -90.512, -87.947, -89.73, -91.491, -87.917, -90.556, -89.844, -88.653, -87.54, -92.829, -90.759, -87.964, -89.168, -89.84, -89.399, -85.098, -88.64, -86.771, -87.155, -89.684, -87.458, -89.158, -89.408, -90.46, -86.187, -88.57, -88.743, -90.139, -83.861, -85.536, -87.625, -88.009, -89.412, -85.865, -86.393, -89.54, -84.183, -85.083, -89.046, -87.846, -87.716, -86.631, -86.34, -88.638, -82.076, -84.478, -82.344, -82.991, -85.834, -84.912, -84.459, -84.818, -86.477, -87.309, -85.904, -87.275, -86.988, -90.257, -86.512, -88.784, -87.564, -86.552, -85.577, -82.73, -86.191, -89.606, -86.842, -87.687, -85.391, -87.74, -87.965, -87.538, -88.153, -90.367, -88.392, -87.145, -84.973, -88.055, -88.561, -87.08, -87.401, -85.434, -87.502, -88.64, -85.417, -84.741, -88.776, -87.241, -91.076, -87.958, -88.782, -87.8, -88.058, -87.132, -87.762, -86.743, -87.361, -89.475, -91.199, -86.386, -85.819, -89.422, -86.553, -90.796, -90.472, -87.814, -84.2, -89.534, -89.632, -84.929, -91.652]};
+const $ = (id) => document.getElementById(id);
+const IJ = {1:[1,0],3:[1,1],4:[2,0],7:[2,1],9:[3,0],12:[2,2]};
+const TINT = ["#d6127e","#7fb7c9","#e9c46a","#9cc5a1","#c9a7d8","#f4a582","#a3b8e0","#d8c29d","#8ecfc0","#e3a6b4","#b5c96a","#c2b8ae"];
+const st = {N:7, R:1, sect:false, hy:3, tt:5, bi:0, a:TR.a, b:TR.b, seed:null};
+
+// ---------- Part A: reuse map ----------
+function groups(N){
+  const [i,j] = IJ[N], idx = new Map(), cells = [];
+  for (let q=-10;q<=10;q++) for (let r=-10;r<=10;r++){
+    if (Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))>10) continue;
+    const k1=(((i+j)*q+j*r)%N+N)%N, k2=((-j*q+i*r)%N+N)%N, key=k1+","+k2;
+    cells.push({q,r,key,d:Math.hypot(Math.sqrt(3)*(q+r/2),1.5*r)});
+  }
+  cells.sort((x,y)=>x.d-y.d);
+  for (const c of cells){ if(!idx.has(c.key)) idx.set(c.key, idx.size); c.g=idx.get(c.key); }
+  return cells;
+}
+const msvg = $("map");
+function drawMap(){
+  const W=msvg.clientWidth, H=msvg.clientHeight; if(!W) return;
+  const span = 6.9, R = Math.min(W,H)/(2*span), cx=W/2, cy=H/2, cells=groups(st.N);
+  const hex=(x,y)=>Array.from({length:6},(_,k)=>{const a=Math.PI/180*(60*k-30);return (x+R*0.97*Math.cos(a)).toFixed(1)+","+(y+R*0.97*Math.sin(a)).toFixed(1)}).join(" ");
+  let s="";
+  for (const c of cells){
+    const x=cx+R*Math.sqrt(3)*(c.q+c.r/2), y=cy+R*1.5*c.r;
+    if (x<-R||x>W+R||y<-R||y>H+R) continue;
+    const one=c.g===0;
+    s+=`<polygon points="${hex(x,y)}" fill="${TINT[c.g%12]}" fill-opacity="${one?1:.55}" stroke="var(--bg)" stroke-width="1.5"/>`;
+    if (R>13) s+=`<text x="${x}" y="${y+5}" text-anchor="middle" style="font-size:${Math.min(14,R*.55)}px;font-weight:${one?800:400};stroke-width:0;fill:${one?'#fff':'#13242e'}">${c.g+1}</text>`;
+  }
+  const D=R*Math.sqrt(3*st.N);
+  s+=`<circle class="d" cx="${cx}" cy="${cy}" r="${D}" fill="none" stroke="var(--brown)" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+  s+=`<line x1="${cx}" y1="${cy}" x2="${cx+D}" y2="${cy}" stroke="var(--brown)" stroke-width="2"/>`;
+  s+=`<text x="${cx+D/2}" y="${cy-8}" text-anchor="middle" style="font-weight:800">D = ${(Math.sqrt(3*st.N)*st.R).toFixed(2)} km</text>`;
+  msvg.innerHTML=s;
+}
+function updA(){
+  const Q=Math.sqrt(3*st.N), inter=st.sect?2:6, si=10*Math.log10(Q**4/inter);
+  $("vQ").textContent=Q.toFixed(2);
+  $("vD").textContent=(Q*st.R).toFixed(2)+" km";
+  $("vC").textContent=Math.floor(400/st.N);
+  $("vS").textContent=si.toFixed(1)+" dB";
+  $("sibox").className="num "+(si>=18?"hot":"bad");
+  $("sinote").textContent=`S/I = Q⁴ / ${inter} interferers (path-loss exponent 4): ${si>=18?"meets":"misses"} the 18 dB target.`+(st.N===1?" N = 1 puts the same frequency in every neighbour.":"");
+  $("rro").textContent=st.R+" km";
+  document.querySelectorAll("#nsel button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.n===st.N)));
+  drawMap();
+}
+$("nsel").innerHTML=Object.keys(IJ).map(n=>`<button data-n="${n}" aria-pressed="false">N = ${n}</button>`).join("");
+$("nsel").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.N=+b.dataset.n;updA();}});
+$("rr").addEventListener("input",e=>{st.R=+e.target.value;updA();});
+$("sect").addEventListener("change",e=>{st.sect=e.target.checked;updA();});
+const roMap=new ResizeObserver(drawMap); roMap.observe(msvg);
+
+// ---------- Part B: handover rule (same logic as handover.run_rule_multi) ----------
+function run(a,b,hy,tt,bias){
+  const tr=[a,b], off=[0,bias], log=[], hos=[];
+  let srv=0, streak=0, cand=null;
+  for (let t=0;t<a.length;t++){
+    const o=1-srv, score=tr[o][t]+off[o];
+    if (score>tr[srv][t]+hy){
+      streak = cand===o ? streak+1 : 1; cand=o;
+      if (streak>=tt){ srv=o; streak=0; cand=null; hos.push(t); }
+    } else { streak=0; cand=null; }
+    log.push(srv);
+  }
+  let pp=0;
+  for (let k=1;k<hos.length;k++){
+    const back=log[hos[k]], left=hos[k-1]>0?log[hos[k-1]-1]:null;
+    if (back===left && hos[k]-hos[k-1]<=10) pp++;
+  }
+  let low=Infinity, under=0;
+  for (let t=0;t<a.length;t++){ const v=tr[log[t]][t]; if(v<low) low=v; if(v<-100) under++; }
+  return {log,hos,pp,low,under};
+}
+const csvg=$("chart");
+function drawChart(res){
+  const W=csvg.clientWidth, H=csvg.clientHeight; if(!W) return;
+  const a=st.a, b=st.b, n=a.length, mL=W<520?34:46, mR=W<520?10:70, mT=14, strip=22, mB=34+strip;
+  const all=a.concat(b), lo=Math.floor(Math.min(...all,-101)/5)*5, hi=Math.ceil(Math.max(...all)/5)*5;
+  const X=t=>mL+(W-mL-mR)*t/(n-1), Y=v=>mT+(H-mT-mB)*(hi-v)/(hi-lo);
+  const path=d=>d.map((v,t)=>(t?"L":"M")+X(t).toFixed(1)+","+Y(v).toFixed(1)).join("");
+  let s="";
+  for (let v=lo; v<=hi; v+=5){ s+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`; if((v-lo)%10===0) s+=`<text x="${mL-6}" y="${Y(v)+5}" text-anchor="end">${v}</text>`; }
+  s+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(-100)}" y2="${Y(-100)}" stroke="var(--brown)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  s+=`<text x="${W-mR-4}" y="${Y(-100)-6}" text-anchor="end" style="fill:var(--brown);font-weight:600">−100 dBm</text>`;
+  s+=`<path d="${path(a)}" fill="none" stroke="var(--a)" stroke-width="1.8"/><path d="${path(b)}" fill="none" stroke="var(--b)" stroke-width="1.8"/>`;
+  for (const h of res.hos) s+=`<line x1="${X(h)}" x2="${X(h)}" y1="${mT}" y2="${H-mB}" stroke="var(--mag)" stroke-width="1.5" opacity=".8"/>`;
+  if (W>=520){ s+=`<text x="${X(n-1)+6}" y="${Y(a[n-1])+5}" style="font-weight:800;fill:var(--a)">cell A</text><text x="${X(n-1)+6}" y="${Y(b[n-1])+5}" style="font-weight:800;fill:var(--b)">cell B</text>`; }
+  const ys=H-mB+8, w=(W-mL-mR)/n;
+  res.log.forEach((c,t)=>{ s+=`<rect x="${(mL+t*w).toFixed(2)}" y="${ys}" width="${(w+.4).toFixed(2)}" height="${strip-6}" fill="${c?'var(--b)':'var(--a)'}"/>`; });
+  for (let sec=0; sec<=30; sec+=W<520?10:5) s+=`<text x="${X(sec*10)}" y="${H-8}" text-anchor="middle">${sec} s</text>`;
+  csvg.innerHTML=s;
+}
+const PRE=[["Naive",0,1],["Hysteresis 3 dB",3,1],["Hysteresis 3 dB + TTT 0.5 s",3,5],["Over-tuned 6 dB + 1.5 s",6,15]];
+$("presets").innerHTML=PRE.map((p,k)=>`<button data-k="${k}" aria-pressed="false">${p[0]}</button>`).join("");
+$("presets").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=PRE[+b.dataset.k];st.hy=p[1];st.tt=p[2];st.bi=0;sync();updB();});
+function sync(){ $("hy").value=st.hy; $("tt").value=st.tt; $("bi").value=st.bi; }
+let res=null;
+function updB(){
+  res=run(st.a,st.b,st.hy,st.tt,st.bi);
+  $("hyo").textContent=st.hy+" dB"; $("tto").textContent=(st.tt/10).toFixed(1)+" s"; $("bio").textContent=st.bi+" dB";
+  document.querySelectorAll("#presets button").forEach(b=>{const p=PRE[+b.dataset.k];b.setAttribute("aria-pressed",String(p[1]===st.hy&&p[2]===st.tt&&st.bi===0));});
+  $("rH").textContent=res.hos.length; $("rP").textContent=res.pp;
+  $("rF").textContent=res.hos.length?(res.hos[0]/10).toFixed(1)+" s":"none";
+  $("rL").textContent=res.low.toFixed(1).replace("-","−"); $("rT").textContent=res.under;
+  $("lowbox").className="num"+(res.low<-100?" bad":""); $("latebox").className="num"+(res.under?" bad":"");
+  const v=$("verdict");
+  if (res.under){ v.className="verdict bad"; v.textContent=`Too late: the phone stays on a fading cell for ${res.under} readings below −100 dBm. In a live network this risks a radio link failure (a dropped call).`; }
+  else if (!res.hos.length){ v.className="verdict bad"; v.textContent="No handover at all: the phone never leaves cell A on this walk."; }
+  else if (res.pp>0){ v.className="verdict"; v.textContent=`Ping-pong: ${res.pp} of ${res.hos.length} handovers bounce straight back to the cell just left. Each one costs signalling and interrupts data.`; }
+  else { v.className="verdict"; v.textContent=`Clean: ${res.hos.length===1?"a single handover":res.hos.length+" handovers"} with no ping-pong, and the serving signal never drops below −100 dBm.`; }
+  drawChart(res); table(); heat();
+}
+function table(){
+  const rows=PRE.map(p=>[p[0],p[1],p[2],0]).concat([["Your setting",st.hy,st.tt,st.bi]]);
+  $("cmp").querySelector("tbody").innerHTML=rows.map((r,k)=>{const q=run(st.a,st.b,r[1],r[2],r[3]);const cur=k===4;return `<tr class="${cur?"cur":""}"><td>${r[0]}${cur?` (${r[1]} dB, ${(r[2]/10).toFixed(1)} s${r[3]?", bias "+r[3]+" dB":""})`:""}</td><td>${q.hos.length}</td><td>${q.pp}</td><td>${q.hos.length?(q.hos[0]/10).toFixed(1)+" s":"–"}</td><td>${q.low.toFixed(1).replace("-","−")}</td><td>${q.under}</td></tr>`;}).join("");
+}
+function heat(){
+  let s="<span>TTT</span>";
+  for (let m=0;m<=12;m++) s+=`<span>${m%2?"":m/2}</span>`;
+  for (let tt=1;tt<=15;tt++){
+    s+=`<span>${(tt/10).toFixed(1)}</span>`;
+    for (let m=0;m<=12;m++){
+      const hy=m/2, q=run(st.a,st.b,hy,tt,st.bi), n=q.hos.length;
+      const bg=n===1?"#8fd3a8":n<=4?"#f6d36b":"#f2a07b", sel=hy===st.hy&&tt===st.tt;
+      s+=`<button style="background:${bg}" class="${q.under?"late ":""}${sel?"sel":""}" data-h="${hy}" data-t="${tt}" title="${hy} dB, ${(tt/10).toFixed(1)} s: ${n} handovers${q.under?", too late":""}" aria-label="${hy} dB, ${(tt/10).toFixed(1)} s, ${n} handovers${q.under?", too late":""}">${n}</button>`;
+    }
+  }
+  s+=`<span></span><span style="grid-column:span 13">hysteresis margin (dB) →</span>`;
+  $("heat").innerHTML=s;
+}
+$("heat").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.hy=+b.dataset.h;st.tt=+b.dataset.t;sync();updB();});
+$("hy").addEventListener("input",e=>{st.hy=+e.target.value;updB();});
+$("tt").addEventListener("input",e=>{st.tt=+e.target.value;updB();});
+$("bi").addEventListener("input",e=>{st.bi=+e.target.value;updB();});
+// new walk: same model as signals.py (trend + random walk + noise), new random numbers
+function rng(seed){let s=seed%2147483647||1;return()=>{s=s*16807%2147483647;return(s-1)/2147483646;};}
+function walk(start,slope,r){const g=()=>Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(2*Math.PI*r());let w=0;return Array.from({length:300},(_,t)=>{w+=0.3*g();return +(start+slope*t+w+2*g()).toFixed(3);});}
+$("neww").addEventListener("click",()=>{st.seed=1+Math.floor(Math.random()*1e6);const r=rng(st.seed);st.a=walk(-75,-0.08,r);st.b=walk(-98,0.05,r);$("walknote").textContent=`Showing random walk #${st.seed}: same model as the project (trend + shadowing + noise), new random numbers.`;updB();});
+$("orig").addEventListener("click",()=>{st.a=TR.a;st.b=TR.b;st.seed=null;$("walknote").textContent="Showing the project's walk: the same 300 readings as the Python code (seeds 1 and 2).";updB();});
+const roChart=new ResizeObserver(()=>res&&drawChart(res)); roChart.observe(csvg);
+sync(); updA(); updB();
+}
+</script>
+</body>
+</html>

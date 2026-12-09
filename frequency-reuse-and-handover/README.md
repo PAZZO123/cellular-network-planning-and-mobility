@@ -8,6 +8,8 @@
 
 **Run everything** (all 12 step scripts, then the 6 labs, about 45 s): `python run_all.py`. Add `--steps` or `--labs` to run only one part.
 
+**Interactive web version (for presenting):** open [`web/index.html`](web/index.html) in any browser, no installation needed. Part A: pick N and the cell radius and watch the reuse map, Q, D and S/I change (with a 3-sector option). Part B: drag the hysteresis, time-to-trigger and load-balancing bias sliders and watch handovers, ping-pongs and too-late handovers update on the walk; a grid tries all 195 settings at once (lab 3). It uses the exact signal readings of the Python code, so it reproduces the same results (27 / 5 / 1 handovers), and can also generate new random walks.
+
 | Step | Script | What it does | Status |
 |---|---|---|---|
 | 1 | `step1_check_env.py` | Checks that NumPy and Matplotlib work | done |
