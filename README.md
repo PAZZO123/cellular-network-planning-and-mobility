@@ -49,6 +49,8 @@ python connection-state-machine/run_all.py         # 7 steps, about 1 min
 
 `run_all.py` works from any folder, prints a header before each script, and stops at the first failure. In problem 1, `--steps` or `--labs` runs only that part. Every step is also its own script, so it can be run and explained on its own (`python step3_handover.py` inside the folder). Figures go into each folder's `figures/`.
 
+**Interactive web pages (for presenting):** problem 1 has one at [`frequency-reuse-and-handover/web/index.html`](frequency-reuse-and-handover/web/index.html). Open it in any browser; nothing to install.
+
 ## Requirements
 
 Python 3.9+, NumPy, Matplotlib. These are pure software simulations; no network emulator is needed.
