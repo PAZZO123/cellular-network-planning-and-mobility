@@ -43,7 +43,24 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
 ```
 
-### Option 1: interactive Streamlit demos
+### Option 1: the original web pages, served by Streamlit (recommended for presenting)
+
+```bash
+streamlit run web_app.py
+```
+
+| Address | Page |
+|---|---|
+| http://localhost:8501 | the three projects |
+| http://localhost:8501/reuse | 3.1 Frequency reuse and handover |
+| http://localhost:8501/capacity | 3.2 Capacity planning |
+| http://localhost:8501/state | 3.3 Connection state machine |
+
+`web_app.py` shows each project's own `web/index.html` unchanged and full-window (Streamlit's header and menu are hidden), so the pages look and behave exactly like the offline HTML and reproduce the same numbers as the Python scripts.
+
+> **Windows:** if `pip install` fails with *"Windows Long Path support"*, the repository path is too long for Streamlit's files. Create the virtual environment at a short path instead, e.g. `python -m venv C:\venvs\mc-demo` and `C:\venvs\mc-demo\Scripts\activate`, then install and run as above.
+
+### Option 2: interactive Streamlit demos
 
 ```bash
 streamlit run demo_reuse.py                          # http://localhost:8501
@@ -53,7 +70,7 @@ streamlit run demo_state.py    --server.port 8503    # http://localhost:8503
 
 Run each in its own terminal. The demos import the same modules as the scripts below, so the numbers match.
 
-### Option 2: the step-by-step Python scripts
+### Option 3: the step-by-step Python scripts
 
 ```bash
 python frequency-reuse-and-handover/run_all.py   # ~45 s; add --steps or --labs to run one part
@@ -63,7 +80,7 @@ python connection-state-machine/run_all.py       # ~1 min
 
 Figures and CSV tables are written to each project's `figures/` folder (and transition logs to `connection-state-machine/logs/`). To change the inputs, edit the project's `config.py`.
 
-### Option 3: offline HTML demos
+### Option 4: offline HTML demos
 
 Open `web/index.html` inside any project folder in a browser. Nothing to install.
 
@@ -71,6 +88,7 @@ Open `web/index.html` inside any project folder in a browser. Nothing to install
 
 ```
 .
+├── web_app.py                                         # Streamlit: the three web/ pages, unchanged
 ├── demo_reuse.py / demo_capacity.py / demo_state.py   # Streamlit apps
 ├── requirements.txt
 ├── frequency-reuse-and-handover/   # project 1: step scripts, labs, figures/, web/
